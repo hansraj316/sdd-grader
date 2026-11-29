@@ -3957,6 +3957,104 @@ def _plan_missing_api_documentation(art: Artifact, catalog: dict[str, Pitfall]) 
 
 
 # ---------------------------------------------------------------------------
+# PLAN-MISSING-API-CHANGELOG: versioned-API plan with no changelog/migration-guide strategy.
+# ---------------------------------------------------------------------------
+# Trigger: plan line with API versioning / breaking-change vocabulary.
+_API_VERSION_CHANGE_RE = re.compile(
+    r"\b/api/v\d"
+    r"|\b(?:v1|v2|v3|v4)\b"
+    r"|\bbreaking[.\s_-]?change"
+    r"|\bbackward[.\s_-]?compat"
+    r"|\bdeprecati?on?\b"
+    r"|\bdeprecated?\b"
+    r"|\bapi[.\s_-]?migration\b"
+    r"|\bmajor[.\s_-]?version\b"
+    r"|\bapi[.\s_-]?breaking\b",
+    re.IGNORECASE,
+)
+
+# Silence: any changelog / migration-guide vocabulary anywhere in non-fenced text.
+_API_CHANGELOG_SILENCE_RE = re.compile(
+    r"\bchangelog\b"
+    r"|\bmigration[.\s_-]?guide\b"
+    r"|\brelease[.\s_-]?notes?\b"
+    r"|\bapi[.\s_-]?release[.\s_-]?notes?\b"
+    r"|\bdeprecation[.\s_-]?notice\b"
+    r"|\bbreaking[.\s_-]?change[.\s_-]?polic"
+    r"|\bapi[.\s_-]?changelog\b"
+    r"|\bupgrade[.\s_-]?guide\b"
+    r"|\bmigration[.\s_-]?path\b"
+    r"|\bno[.\s_-]?breaking[.\s_-]?changes?\b"
+    r"|\bnon[.\s_-]?breaking\b"
+    r"|\bbackward[.\s_-]?compat[^\n]*guarantee"
+    r"|\bsunset[.\s_-]?polic"
+    r"|\bdeprecation[.\s_-]?polic",
+    re.IGNORECASE,
+)
+
+
+def _plan_missing_api_changelog(
+    art: Artifact, catalog: dict[str, Pitfall]
+) -> list[Finding]:
+    """Plan describes a versioned or breaking-change API with no changelog or migration guide
+    (PLAN-MISSING-API-CHANGELOG).
+
+    Having a versioning scheme is not enough — consumers need a migration guide, changelog,
+    or breaking-change policy to safely adopt the new version. Semver.org, the Google API
+    Design Guide, and Zalando RESTful API Guidelines all require an API changelog or
+    migration guide whenever breaking changes are introduced.
+
+    Guard: deploy vocabulary present.
+    Trigger: ≥1 non-fenced, non-heading plan line contains API versioning / breaking-change vocab.
+    Silence: any changelog, migration-guide, release-notes, or sunset-policy vocabulary
+             anywhere in the non-fenced document text.
+    """
+    p = catalog.get("PLAN-MISSING-API-CHANGELOG")
+    if p is None or not p.applies_to(art.type):
+        return []
+    # Guard: must look like a deployment plan.
+    has_deploy_section = any(
+        _DEPLOY_SECTION_RE.search(s.title) for s in art.sections
+    )
+    has_deploy_vocab = _DEPLOY_VOCAB_RE.search(art.raw) is not None
+    if not (has_deploy_section or has_deploy_vocab):
+        return []
+    # Trigger: versioning / breaking-change vocabulary on a non-fenced, non-heading line.
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    trigger_line: int | None = None
+    for i, line in enumerate(lines):
+        if fenced[i]:
+            continue
+        if line.lstrip().startswith("#"):
+            continue
+        if _API_VERSION_CHANGE_RE.search(line):
+            trigger_line = i + 1
+            break
+    if trigger_line is None:
+        return []
+    # Silence: changelog / migration vocabulary anywhere in non-fenced text.
+    non_fenced_text = "\n".join(line for i, line in enumerate(lines) if not fenced[i])
+    if _API_CHANGELOG_SILENCE_RE.search(non_fenced_text):
+        return []
+    return [_from_pitfall(
+        p,
+        art.path,
+        "PLAN-MISSING-API-CHANGELOG: deployment plan introduces or modifies a versioned "
+        "API (breaking changes, deprecations, or multiple API versions) with no changelog "
+        "or consumer migration guide. Consumers cannot safely adopt the new version without "
+        "knowing what changed and how to migrate. Add an 'API Changelog' or 'Migration "
+        "Guide' section covering: (1) a summary of breaking vs. non-breaking changes; "
+        "(2) a migration path from the previous version; (3) a deprecation/sunset timeline "
+        "for removed endpoints or fields; (4) where the full changelog is published "
+        "(CHANGELOG.md, release notes, API portal). "
+        "(Semver.org migration expectations; Google API Design Guide §Versioning; "
+        "Zalando RESTful API Guidelines #deprecation; Kiro consumer-notification gate).",
+        line=trigger_line,
+    )]
+
+
+# ---------------------------------------------------------------------------
 # PLAN-MISSING-WEBHOOK-RELIABILITY: webhook vocab with no retry/idempotency/signature strategy.
 # ---------------------------------------------------------------------------
 
@@ -9342,6 +9440,7 @@ def _plan_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_plan_no_tls_enforcement(art, catalog))
     out.extend(_plan_missing_circuit_breaker(art, catalog))
     out.extend(_plan_missing_api_documentation(art, catalog))
+    out.extend(_plan_missing_api_changelog(art, catalog))
     out.extend(_plan_missing_webhook_reliability(art, catalog))
     out.extend(_plan_no_event_schema(art, catalog))
     out.extend(_plan_no_multi_tenant_isolation(art, catalog))
