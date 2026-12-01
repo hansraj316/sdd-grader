@@ -2001,6 +2001,17 @@ detect = "Guard: plan artifact with deployment vocabulary. Trigger: ≥1 non-fen
 fix = "Add an 'Email Delivery Strategy' section to the deployment plan. Document: (1) the email service provider (AWS SES, SendGrid, Postmark, Mailgun, SparkPost, Resend, Mailjet); (2) authentication/reputation setup (DKIM, SPF, DMARC); (3) bounce and complaint handling (webhook or SNS notifications → suppression list); (4) unsubscribe mechanism for marketing/notification emails (CAN-SPAM §7, GDPR Art. 6/7). Example: 'Transactional email via AWS SES; DKIM and SPF configured; bounce/complaint webhooks feed a suppression list; marketing emails include one-click unsubscribe header (RFC 8058).' Reference: Kiro production-readiness (email delivery gate); CAN-SPAM Act §7; GDPR Art. 6/7; RFC 5321; RFC 8058."
 
 [[pitfall]]
+id = "PLAN-MISSING-DATA-BACKUP-VERIFY"
+name = "Plan mentions backup but no restore-verification or recovery-testing step"
+dimension = "completeness"
+artifacts = ["plan"]
+severity = "high"
+method = "lint"
+why = "An untested backup is not a backup. Kiro production-readiness checklist requires a documented restore-testing procedure for every backup strategy. NIST SP 800-34 Rev.1 §3.4.3 (Contingency Plan Testing) mandates periodic recovery-procedure tests to verify that backups can actually be restored. CNCF Production Readiness Review checklist includes a 'backup restore tested' gate. A plan that documents backup mechanisms but omits how or when restores are validated leaves a critical production risk: the first time a restore is ever attempted may be during a real incident, with no prior evidence it works. This is categorically distinct from PLAN-NO-BACKUP-STRATEGY (absence of any backup plan) and PLAN-MISSING-DR-STRATEGY (disaster-recovery time objectives): a plan can pass both of those checks while still lacking restore-verification."
+detect = "Guard: plan artifact with deployment vocabulary (_DEPLOY_VOCAB_RE or _DEPLOY_SECTION_RE). Trigger _BACKUP_VOCAB_RE: ≥1 non-fenced, non-heading plan line contains backup, snapshot, pg_dump, mysqldump, mongodump, rdb snapshot, wal archive, velero, or restic (case-insensitive). Silence _BACKUP_VERIFY_SILENCE_RE: document-level scan for restore-testing vocabulary: restore test, recovery test, backup verif, validate backup, test restore, backup drill, dr drill, restore procedure, backup rotation, recovery validation, point-in-time restore, pitr (case-insensitive). One aggregate finding anchored at first trigger line. Plan artifact only."
+fix = "Add a 'Backup Verification' or 'Recovery Testing' subsection to your deployment plan's backup strategy. Document: (1) how restore is tested (e.g., 'monthly restore drill to staging'); (2) the schedule (e.g., 'automated weekly PITR test'); (3) what success looks like (e.g., 'row counts match; application starts and passes smoke test'). Example: 'Backups: daily pg_dump to S3 (retained 30 days). Restore verification: automated monthly restore drill to an isolated staging instance; row counts and schema version checked; alert fires if drill fails. PITR tested quarterly against a production snapshot.' Reference: Kiro production-readiness (backup restore tested); NIST SP 800-34 Rev.1 §3.4.3; CNCF Production Readiness Review."
+
+[[pitfall]]
 id = "PLAN-MISSING-SECRET-ROTATION"
 name = "Plan uses API keys or signing keys with no rotation or expiry strategy"
 dimension = "completeness"

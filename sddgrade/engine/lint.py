@@ -4493,6 +4493,88 @@ def _plan_no_backup_strategy(art: Artifact, catalog: dict[str, Pitfall]) -> list
     )]
 
 
+# PLAN-MISSING-DATA-BACKUP-VERIFY: plan mentions backup but no restore-verification step.
+# ---------------------------------------------------------------------------
+
+# Trigger: non-fenced, non-heading plan line mentions backup vocabulary.
+_BACKUP_VOCAB_RE = re.compile(
+    r"\bbackups?\b"
+    r"|\bback[- ]?ups?\b"
+    r"|\bsnapshots?\b"
+    r"|\bpg_dump\b"
+    r"|\bmysqldump\b"
+    r"|\bmongodump\b"
+    r"|\brdb\s+snapshots?\b"
+    r"|\bwal\s+archive\b"
+    r"|\bvelero\b"
+    r"|\brestic\b",
+    re.IGNORECASE,
+)
+
+# Silence: any restore-testing / verification vocabulary anywhere in the document.
+_BACKUP_VERIFY_SILENCE_RE = re.compile(
+    r"\brestore\s+test\w*"
+    r"|\brecovery\s+test\w*"
+    r"|\bbackup\s+verif\w*"
+    r"|\bvalidate\s+backup\b"
+    r"|\btest\s+restore\b"
+    r"|\bbackup\s+drill\b"
+    r"|\bdr\s+drill\b"
+    r"|\brestore\s+procedure\b"
+    r"|\bbackup\s+rotation\b"
+    r"|\brecovery\s+validation\b"
+    r"|\bpoint[- ]?in[- ]?time\s+restore\b"
+    r"|\bpitr\b",
+    re.IGNORECASE,
+)
+
+
+def _plan_missing_data_backup_verify(
+    art: Artifact, catalog: dict[str, Pitfall]
+) -> list[Finding]:
+    """Deployment plan mentions a backup strategy but provides no vocabulary for
+    backup verification or restore testing (PLAN-MISSING-DATA-BACKUP-VERIFY).
+
+    Having a backup plan without evidence the restore works is a production risk.
+    Kiro production-readiness checklist and NIST SP 800-34 Rev.1 §3.4.3 both
+    require documented restore-testing procedures.
+    """
+    p = catalog.get("PLAN-MISSING-DATA-BACKUP-VERIFY")
+    if p is None or not p.applies_to(art.type):
+        return []
+    # Guard: deployment vocabulary must be present.
+    has_deploy_section = any(
+        _DEPLOY_SECTION_RE.search(s.title) for s in art.sections
+    )
+    has_deploy_vocab = _DEPLOY_VOCAB_RE.search(art.raw) is not None
+    if not (has_deploy_section or has_deploy_vocab):
+        return []
+    # Trigger: at least one non-fenced, non-heading line mentions backup vocab.
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    trigger_line: int | None = None
+    for i, line in enumerate(lines):
+        if fenced[i]:
+            continue
+        if line.lstrip().startswith("#"):
+            continue
+        if _BACKUP_VOCAB_RE.search(line):
+            trigger_line = i + 1
+            break
+    if trigger_line is None:
+        return []
+    # Silence: any restore-verification vocabulary anywhere in the document.
+    if _BACKUP_VERIFY_SILENCE_RE.search(art.raw):
+        return []
+    return [_from_pitfall(
+        p,
+        art.path,
+        "Deployment plan mentions a backup strategy but has no restore-verification "
+        "or recovery-testing step.",
+        line=trigger_line,
+    )]
+
+
 # PLAN-NO-DATA-RETENTION: deployment plan mentions persistent storage but has no
 # data-retention, TTL, purge, or deletion-policy statement.
 # ---------------------------------------------------------------------------
@@ -9412,6 +9494,7 @@ def _plan_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_plan_no_rate_limiting(art, catalog))
     out.extend(_plan_no_graceful_shutdown(art, catalog))
     out.extend(_plan_no_backup_strategy(art, catalog))
+    out.extend(_plan_missing_data_backup_verify(art, catalog))
     out.extend(_plan_no_data_retention(art, catalog))
     out.extend(_plan_missing_dr_strategy(art, catalog))
     out.extend(_plan_auth_without_authz(art, catalog))
