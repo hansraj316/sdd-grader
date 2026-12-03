@@ -6773,6 +6773,92 @@ def _plan_missing_distributed_tracing(art: Artifact, catalog: dict[str, Pitfall]
 
 
 # ---------------------------------------------------------------------------
+# PLAN-MISSING-API-GATEWAY
+# ---------------------------------------------------------------------------
+# Silence: any API gateway / ingress controller vocabulary anywhere in non-fenced text.
+_API_GATEWAY_SILENCE_RE = re.compile(
+    r"\bapi[\s_-]?gateway\b"
+    r"|\bkong\b"
+    r"|\baws[\s_-]?api[\s_-]?gateway\b"
+    r"|\bazure[\s_-]?api[\s_-]?management\b"
+    r"|\bnginx[\s_-]?ingress\b"
+    r"|\benvoy[\s_-]?(?:proxy|gateway|ingress)\b"
+    r"|\bistio[\s_-]?(?:ingress|gateway)\b"
+    r"|\btraefik\b"
+    r"|\bambassador\b"
+    r"|\bapigee\b"
+    r"|\bgravitee\b"
+    r"|\btyk\b"
+    r"|\bhaproxy\b"
+    r"|\bingress[\s_-]?controller\b"
+    r"|\breverse[\s_-]?proxy\b"
+    r"|\bedge[\s_-]?service\b"
+    r"|\bBFF\b"
+    r"|\bbackend[\s_-]?for[\s_-]?frontend\b"
+    r"|\bkubernetes[\s_-]?ingress\b"
+    r"|\bk8s[\s_-]?ingress\b"
+    r"|\baws[\s_-]?alb\b"
+    r"|\bapplication[\s_-]?load[\s_-]?balancer\b",
+    re.IGNORECASE,
+)
+
+
+def _plan_missing_api_gateway(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
+    """Microservices deployment plan with no API gateway or ingress strategy.
+
+    Without a unified entry point (API gateway or ingress controller), microservices
+    architectures suffer N-to-N coupling, duplicated auth/rate-limiting logic, and
+    no centralized routing or security policy. Kiro production-readiness, Netflix/AWS
+    microservices best practices, and CNCF Cloud Native Landscape all require an
+    API gateway or ingress for any multi-service deployment.
+
+    Guard: deploy vocabulary present.
+    Trigger: ≥1 non-fenced non-heading line with microservices/service-mesh vocab.
+    Silence: any API gateway / ingress controller vocabulary anywhere in non-fenced text.
+    """
+    p = catalog.get("PLAN-MISSING-API-GATEWAY")
+    if p is None or not p.applies_to(art.type):
+        return []
+    # Deploy guard.
+    has_deploy_section = any(
+        _DEPLOY_SECTION_RE.search(s.title) for s in art.sections
+    )
+    has_deploy_vocab = _DEPLOY_VOCAB_RE.search(art.raw) is not None
+    if not (has_deploy_section or has_deploy_vocab):
+        return []
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    # Trigger: microservices/service-mesh vocab on ≥1 non-fenced non-heading line.
+    trigger_line: int | None = None
+    for i, line in enumerate(lines):
+        if fenced[i]:
+            continue
+        if line.lstrip().startswith("#"):
+            continue
+        if _MICROSERVICE_VOCAB_RE.search(line):
+            trigger_line = i + 1
+            break
+    if trigger_line is None:
+        return []
+    # Silence: API gateway / ingress vocabulary anywhere in non-fenced text.
+    non_fenced_text = "\n".join(line for i, line in enumerate(lines) if not fenced[i])
+    if _API_GATEWAY_SILENCE_RE.search(non_fenced_text):
+        return []
+    return [_from_pitfall(
+        p,
+        art.path,
+        "PLAN-MISSING-API-GATEWAY: deployment plan describes a microservices or "
+        "multi-service system but has no API gateway or ingress controller strategy. "
+        "Without a unified entry point, each service must implement its own auth, "
+        "rate-limiting, and routing, creating N-to-N coupling. Add an API gateway or "
+        "ingress strategy (Kong, AWS API Gateway, nginx ingress, Envoy, Traefik, "
+        "Istio ingress, or a BFF) to centralize cross-cutting concerns "
+        "(Kiro production-readiness, Netflix/AWS microservices best practices, CNCF).",
+        line=trigger_line,
+    )]
+
+
+# ---------------------------------------------------------------------------
 # PLAN-MISSING-LOAD-TEST
 # ---------------------------------------------------------------------------
 # Performance-sensitive signals: throughput, concurrency, TPS/RPS, peak load vocab.
@@ -9515,6 +9601,7 @@ def _plan_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_plan_missing_search_index_strategy(art, catalog))
     out.extend(_plan_missing_cdn(art, catalog))
     out.extend(_plan_missing_distributed_tracing(art, catalog))
+    out.extend(_plan_missing_api_gateway(art, catalog))
     out.extend(_plan_missing_load_test(art, catalog))
     out.extend(_plan_missing_encryption_at_rest(art, catalog))
     out.extend(_plan_missing_smoke_test(art, catalog))
