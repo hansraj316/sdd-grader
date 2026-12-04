@@ -1957,6 +1957,17 @@ detect = "Guard: spec artifact only. Scoped via _requirement_mask() + _fence_mas
 fix = "Add explicit RTO and RPO targets to the normative requirement. Examples: 'NFR-050: The system shall be fault-tolerant with an RTO of ≤ 4 hours and an RPO of ≤ 1 hour in the event of a single availability-zone failure.' | 'NFR-051: The system shall support active-passive failover. Recovery time objective (RTO): ≤ 15 minutes. Recovery point objective (RPO): zero data loss for completed transactions.' Derive the targets from the business impact analysis and document the measurement method (e.g. DR drill results, automated failover test). Reference: ISO 25010 Recoverability; ISO 29148 §5.2.5(i) verifiability; Canon Volere Scale/Meter/Must; Kiro production-readiness."
 
 [[pitfall]]
+id = "SPEC-NFR-STORAGE-NO-QUOTA"
+name = "Storage/data-volume NFR with no numeric size limit or growth projection"
+dimension = "completeness"
+artifacts = ["spec"]
+severity = "medium"
+method = "lint"
+why = "Canon Volere's Scale/Meter/Must template demands a concrete, measurable Scale for every quality requirement. ISO/IEC/IEEE 29148:2018 §5.2.5(i) requires all requirements to be verifiable by finite means. QVscribe QV-104 (Imprecise Measurement) classifies a numeric claim without a bound as a Level-1 clarity defect. 'The system shall store user files' or 'The system shall manage large volumes of data' cannot be turned into an acceptance criterion: an implementation that stores 1 MB satisfies it equally with one that stores 1 PB. Without a quota (e.g. max 10 GB per user, 1 TB total capacity, grow at 500 GB/month) architects cannot size storage, predict costs, trigger auto-scaling, or set monitoring alerts. The existing SPEC-NFR-NO-UNIT fires when a threshold number lacks a unit; this check fires on the inverse — a storage or data-volume requirement that states no number at all."
+detect = "Guard: spec artifact only. Scoped via _requirement_mask() + _fence_mask(). Trigger _NFR_STORAGE_VOCAB_RE: normative NFR- line contains 'disk usage', 'database size', 'storage capacity', 'data volume', 'file storage', 'data at rest', 'storage limit', 'storage footprint', 'object storage', 'blob storage', 'dataset size', or 'data size' (case-insensitive). Silence _NFR_STORAGE_QUOTA_SILENCE_RE: same line contains a byte-unit (GB, MB, TB, PB, EB, GiB, MiB, TiB, PiB, bytes), 'quota', 'size limit', 'max size', 'growth rate', 'data retention', 'ttl', 'data lifecycle', 'per user', 'per tenant', a digit followed by a size-related word, or any lone digit. One finding per offending normative line. Spec-only."
+fix = "Add a numeric quota or size projection to the storage requirement. Specify: (1) the metric (per-user quota, total capacity, monthly growth rate); (2) the target value with a byte unit; (3) the measurement context. Examples: 'NFR-010: The system shall provide each user with a maximum file-storage quota of 10 GB.' | 'NFR-011: The system shall support a total database size of up to 5 TB with less than 10% performance degradation.' | 'NFR-012: The system shall accommodate a data volume growth rate of 200 GB per month for the first year.' Reference: Canon Volere Scale/Meter/Must; ISO 29148 §5.2.5(i) verifiability; QVscribe QV-104 Imprecise Measurement."
+
+[[pitfall]]
 id = "SPEC-QVSCRIBE-OPTIONAL-FEATURE"
 name = "Normative requirement with optional-feature language"
 dimension = "clarity"

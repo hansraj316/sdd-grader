@@ -8490,6 +8490,87 @@ def _spec_nfr_reliability_unmeasured(
     return findings
 
 
+# SPEC-NFR-STORAGE-NO-QUOTA: normative NFR line with storage/data-volume claim but
+# no numeric size limit or growth projection.  Fires once per offending line.  Spec-only.
+# Sources: Canon Volere Scale/Meter/Must; ISO 29148 §5.2.5(i) verifiability;
+# QVscribe QV-104 Imprecise Measurement.
+_NFR_STORAGE_VOCAB_RE = re.compile(
+    r"(?:"
+    r"\bdisk\s+usage\b"
+    r"|\bdatabase\s+size\b"
+    r"|\bstorage\s+capacity\b"
+    r"|\bdata\s+volumes?\b"
+    r"|\bfile\s+storage\b"
+    r"|\bdata\s+at\s+rest\b"
+    r"|\bstorage\s+limit\b"
+    r"|\bstorage\s+footprint\b"
+    r"|\bobject\s+storage\b"
+    r"|\bblob\s+storage\b"
+    r"|\bdataset\s+size\b"
+    r"|\bdata\s+size\b"
+    r")",
+    re.IGNORECASE,
+)
+_NFR_STORAGE_QUOTA_SILENCE_RE = re.compile(
+    r"(?:"
+    r"\d[\d,]*\s*(?:GB|MB|TB|PB|EB|GiB|MiB|TiB|PiB|bytes?|kilobytes?|megabytes?|gigabytes?|terabytes?)\b"
+    r"|\bquota\b"
+    r"|\bsize\s+limit\b"
+    r"|\bmax(?:imum)?\s+size\b"
+    r"|\bgrowth\s+rate\b"
+    r"|\bdata\s+retention\b"
+    r"|\bttl\b"
+    r"|\bdata\s+lifecycle\b"
+    r"|\bper\s+user\b"
+    r"|\bper\s+tenant\b"
+    r"|\b\d[\d,.]*\s*(?:GB|MB|TB|PB|EB|GiB|MiB|TiB|PiB|bytes?|kilobytes?|megabytes?|gigabytes?|terabytes?|files?|objects?|records?)\b"
+    r"|\b(?:up\s+to|at\s+most|maximum|at\s+least|minimum|no\s+more\s+than)\s+\d"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def _spec_nfr_storage_no_quota(
+    art: Artifact, catalog: dict[str, Pitfall]
+) -> list[Finding]:
+    """Normative NFR line with storage/data-volume claim but no numeric quota (SPEC-NFR-STORAGE-NO-QUOTA).
+
+    Canon Volere requires a Scale (unit of measure) and Meter for every NFR.
+    ISO 29148 §5.2.5(i) demands verifiability.  QVscribe QV-104 classifies a
+    storage claim without a numeric bound as an imprecise measurement defect.
+    'The system shall manage large volumes of data' provides no acceptance
+    criterion — an implementation storing 1 MB satisfies it equally.
+    Fires once per offending normative line.  Spec-only.
+    """
+    p = catalog.get("SPEC-NFR-STORAGE-NO-QUOTA")
+    if p is None or not p.applies_to(art.type):
+        return []
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    req_mask = _requirement_mask(art, lines)
+    findings: list[Finding] = []
+    for i, (line, in_fence, in_req) in enumerate(zip(lines, fenced, req_mask), start=1):
+        if in_fence or not in_req:
+            continue
+        if not _NFR_STORAGE_VOCAB_RE.search(line):
+            continue
+        if _NFR_STORAGE_QUOTA_SILENCE_RE.search(line):
+            continue
+        findings.append(
+            _from_pitfall(
+                p, art.path,
+                "SPEC-NFR-STORAGE-NO-QUOTA: normative requirement mentions storage or "
+                "data volume without a numeric quota or size limit — the requirement "
+                "cannot be verified (Canon Volere Scale/Meter/Must; ISO 29148 "
+                "§5.2.5(i); QVscribe QV-104 Imprecise Measurement). Add a concrete "
+                "size target, e.g. 'shall provide each user with a 10 GB storage "
+                "quota' or 'shall support a total database size of up to 5 TB'.",
+                line=i,
+            )
+        )
+    return findings
+
+
 # SPEC-NFR-MAINTAINABILITY-NO-METRIC: NFR line asserting maintainability without
 # a measurable metric.  Fires once per offending line.  Spec-only.
 # Sources: ISO/IEC 25010:2023 Maintainability; ISO 29148 §5.2.5(i); Volere Canon; MAQA.
@@ -9430,6 +9511,7 @@ def _spec_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_spec_tbd_placeholder(art, catalog))
     out.extend(_spec_nfr_concurrency_unquantified(art, catalog))
     out.extend(_spec_nfr_scalability_no_metric(art, catalog))
+    out.extend(_spec_nfr_storage_no_quota(art, catalog))
     out.extend(_spec_nfr_reliability_unmeasured(art, catalog))
     out.extend(_spec_nfr_maintainability_no_metric(art, catalog))
     out.extend(_spec_nfr_security_no_mechanism(art, catalog))
