@@ -1769,6 +1769,17 @@ detect = "Guard: spec must have ≥3 FR-/NFR- lines. Trigger: any non-fenced FR-
 fix = "Add an Internationalization or Localization section to your spec that documents the i18n strategy: which library or standard (ICU MessageFormat, GNU gettext, react-intl/formatjs), how locale is detected and stored, how locale bundles are structured and loaded, and how RTL languages are handled. Each FR-/NFR- line that references locale, currency, timezone, or language support should reference this strategy. Reference: ISO/IEC 25010 Portability/Adaptability; Canon Volere §9 Cultural and Political Requirements; W3C Internationalization Activity best practices."
 
 [[pitfall]]
+id = "SPEC-MISSING-DEPENDENCY-SECTION"
+name = "Spec references external SaaS services but has no External Dependencies section"
+dimension = "completeness"
+artifacts = ["spec"]
+severity = "high"
+method = "lint"
+why = "ISO/IEC/IEEE 29148:2018 §5.5.3.3 requires all external interface and third-party dependency definitions to appear in the specification. MAQA's dependency completeness rule requires every named external service to be documented with its SLA, authentication method, and fallback strategy. Without a dedicated External Dependencies or Third-Party Services section, architects cannot assess vendor risk, evaluate SLA impact, or plan fallback behavior if the service is unavailable. This is a frequent omission in real-world specs — a Stripe or Twilio reference in an FR line rarely comes with rate-limit, downtime, or pricing considerations unless a section forces it."
+detect = "Guard: spec must have ≥2 non-fenced FR-/NFR- lines. Trigger: any non-fenced, non-heading line references a known SaaS service name (Stripe, SendGrid, Twilio, Firebase, Auth0, Okta, Plaid, Braintree, PayPal, Mailgun, Postmark, Sendbird, Algolia, Cloudinary, PagerDuty, Sentry, LaunchDarkly, Zendesk, Salesforce, HubSpot, Recurly, Avalara, TaxJar, Chargify, Supabase, Typesense, Meilisearch, Mixpanel, New Relic, Datadog, Google Analytics, OpenAI, Freshdesk). Silence: any section heading matches external-dependency vocabulary — external dependencies, third-party services, external systems, vendor dependencies, API dependencies, service dependencies, third-party libraries, external libraries, third-party integrations. One aggregate finding at first trigger line. Spec artifact only."
+fix = "Add an 'External Dependencies' or 'Third-Party Services' section to your spec. For each external service referenced in a requirement, document: (1) the service name and purpose; (2) the integration method (REST API, SDK, webhook); (3) the SLA or uptime expectation and what happens when it is unavailable (fallback, graceful degradation, error message); (4) authentication/authorization method (API key, OAuth, mTLS); (5) rate limits or usage constraints relevant to your requirements. Example: '### External Dependencies\\n| Service | Purpose | Auth | SLA | Fallback |\\n|---------|---------|------|-----|---------|\\n| Stripe | Payment processing | API key (secret) | 99.99% | Retry with exponential backoff; surface error to user |'. Reference: ISO/IEC/IEEE 29148:2018 §5.5.3.3; MAQA dependency completeness rule; Spec-Kit external-dependencies convention."
+
+[[pitfall]]
 id = "PLAN-NO-CONTENT-SECURITY-POLICY"
 name = "Browser-facing deployment plan with no Content-Security-Policy strategy"
 dimension = "completeness"
