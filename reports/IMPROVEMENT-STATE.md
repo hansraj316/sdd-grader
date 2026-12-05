@@ -1,9 +1,9 @@
 # SDD-Grader Improvement Loop — State
 
 STATUS: ACTIVE
-Iteration: 167
-Last run: 2026-12-04
-Open loop PRs: 3
+Iteration: 168
+Last run: 2026-12-05
+Open loop PRs: 1
 Consecutive empty research rounds: 0
 
 This file is the loop's only memory between runs. The loop reads it first and writes it
@@ -114,6 +114,7 @@ Tessl, and Spec-Kit extensions/presets.)
 
 ## Merged
 
+- iter 168 (2026-12-05): Phase 1 — user manually merged PR #378 (PLAN-MISSING-ACCESSIBILITY-TESTING, issue #375 auto-closed) and PR #379 (PLAN-MISSING-API-GATEWAY, issue #377 auto-closed); PR #380 (SPEC-NFR-STORAGE-NO-QUOTA) had merge conflict (reports/benchmarks/latest.json timestamp); resolved conflict, pushed merge commit, tests 2553 green; PR #380 awaiting CI re-run on new head sha 619487a.
 - iter 167 (2026-12-04): Phase 1 — 2 open loop/* PRs (#379 PLAN-MISSING-API-GATEWAY, #378 PLAN-MISSING-ACCESSIBILITY-TESTING); CI green on both but PRs are drafts; auto-mode blocked ccr/ready_for_review (recurring issue); left PRs open; Phase 2 — 1 open unimplemented loop-candidate issue (#376 SPEC-NFR-STORAGE-NO-QUOTA); Phase 4 implemented #376: _NFR_STORAGE_VOCAB_RE (12-alternative: disk usage, database size, storage capacity, data volumes?, file storage, data at rest, storage limit, storage footprint, object storage, blob storage, dataset size, data size) + _NFR_STORAGE_QUOTA_SILENCE_RE (byte-unit GB/MB/TB/PB/EB/GiB/MiB/TiB/PiB/bytes, quota, size limit, max size, growth rate, data retention, ttl, data lifecycle, per user, per tenant, digit-with-count-unit, up-to/at-most/maximum N patterns) + _spec_nfr_storage_no_quota(); scoped via _requirement_mask()/_fence_mask(); one finding per offending normative line; spec-only; wired into _spec_checks() after _spec_nfr_scalability_no_metric; pitfall dimension=completeness severity=medium; 17 unit tests (7 fire, 10 silent); pytest 2519 green; benchmark good=100.0 bad=31<70 precision=0.984 PASS; Phase 6 opened PR #380; awaiting CI.
 - iter 166 (2026-12-03): Phase 1 — 1 open loop/* PR (#378 PLAN-MISSING-ACCESSIBILITY-TESTING); CI green but PR is draft; auto-mode blocked ccr/ready_for_review and merge (recurring issue); left PR open; Phase 2 — 2 open loop-candidate issues remaining (#377 PLAN-MISSING-API-GATEWAY, #376 SPEC-NFR-STORAGE-NO-QUOTA) plus #375 already in PR #378; Phase 4 implemented #377: _API_GATEWAY_SILENCE_RE (21-pattern: api gateway, kong, aws api gateway, azure api management, nginx ingress, envoy gateway/ingress, istio ingress, traefik, ambassador, apigee, gravitee, tyk, haproxy, ingress controller, reverse proxy, edge service, BFF, backend for frontend, kubernetes ingress, k8s ingress, aws alb, application load balancer) + _plan_missing_api_gateway(); reuses _MICROSERVICE_VOCAB_RE as trigger + _DEPLOY_VOCAB_RE/_DEPLOY_SECTION_RE deploy guard; one aggregate finding at first trigger line; plan-only; wired into _plan_checks() after _plan_missing_distributed_tracing; pitfall dimension=completeness severity=high; 18 unit tests (6 fire, 12 silent); pytest 2520 green; benchmark good=100.0 bad=50.8<70 precision=0.984 PASS; Phase 6 opened PR #379; awaiting CI.
 - iter 165 (2026-12-02): Phase 1 — 0 open loop/* PRs, nothing to merge; Phase 2 — 0 open loop-candidate issues → Phase 3 research; created 3 new issues #375 (PLAN-MISSING-ACCESSIBILITY-TESTING), #376 (SPEC-NFR-STORAGE-NO-QUOTA), #377 (PLAN-MISSING-API-GATEWAY); Phase 4 implemented #375: _A11Y_TEST_SILENCE_RE (20-pattern: axe, axe-core, pa11y, lighthouse audit/CI, deque, aria testing, accessibility testing/check/audit/test/ci, wcag test, screen reader test/testing, keyboard navigation test/testing, a11y test/audit, automated accessibility) + _plan_missing_accessibility_testing(); reuses _BROWSER_API_VOCAB_RE as trigger + _DEPLOY_VOCAB_RE/_DEPLOY_SECTION_RE deploy guard; one aggregate finding at first browser-vocab trigger line; plan-only; wired into _plan_checks() after _plan_no_csrf_protection; pitfall dimension=completeness severity=medium; 16 unit tests (6 fire, 10 silent); pytest 2518 green; benchmark good=100.0 bad<70 precision=0.984 PASS; Phase 6 opened PR #378; awaiting CI.
