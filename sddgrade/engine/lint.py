@@ -6945,6 +6945,107 @@ def _plan_missing_api_gateway(art: Artifact, catalog: dict[str, Pitfall]) -> lis
 
 
 # ---------------------------------------------------------------------------
+# PLAN-MISSING-CACHING-STRATEGY
+# ---------------------------------------------------------------------------
+# Trigger: read-heavy / hot-data / high-query vocabulary in a plan.
+_READ_HEAVY_VOCAB_RE = re.compile(
+    r"\bread[\s_-]?(?:heavy|intensive|dominated|bound)\b"
+    r"|\bhigh[\s_-]?(?:read|query)\b"
+    r"|\bfrequently[\s_-]?(?:accessed|queried|read)\b"
+    r"|\bquery[\s_-]?(?:heavy|intensive|dominated)\b"
+    r"|\bhot[\s_-]?(?:data|path|objects?|spot)\b"
+    r"|\bdatabase[\s_-]?(?:contention|bottleneck|overload)\b"
+    r"|\bn\+1[\s_-]?quer(?:y|ies)\b"
+    r"|\b(?:millions?|billions?)\s+(?:of\s+)?(?:reads?|queries|lookups?)\b",
+    re.IGNORECASE,
+)
+
+# Silence: any caching / read-scaling vocabulary anywhere in non-fenced text.
+_CACHING_SILENCE_RE = re.compile(
+    r"\bredis\b"
+    r"|\bmemcached\b"
+    r"|\belasticache\b"
+    r"|\bhazelcast\b"
+    r"|\bdragonflydb\b"
+    r"|\bkeydb\b"
+    r"|\bcdn\b"
+    r"|\bcloudfront\b"
+    r"|\bfastly\b"
+    r"|\bakamai\b"
+    r"|\bvarnish\b"
+    r"|\bcache[\s_-]?(?:aside|layer|strategy|policy|ttl|invalidation|store|cluster|hit|warm)\b"
+    r"|\bin[\s_-]?memory[\s_-]?cache\b"
+    r"|\bdistributed[\s_-]?cache\b"
+    r"|\bwrite[\s_-]?(?:through|behind|back)[\s_-]?cache\b"
+    r"|\bhttp[\s_-]?(?:cache|caching)\b"
+    r"|\bcache[\s_-]?control\b"
+    r"|\betag\b"
+    r"|\bread[\s_-]?replica\b"
+    r"|\bdatabase[\s_-]?replica\b"
+    r"|\bmaterialized[\s_-]?view\b"
+    r"|\bquery[\s_-]?cache\b"
+    r"|\bobject[\s_-]?cache\b"
+    r"|\bpage[\s_-]?cache\b"
+    r"|\bedge[\s_-]?cache\b",
+    re.IGNORECASE,
+)
+
+
+def _plan_missing_caching_strategy(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
+    """Read-heavy deployment plan with no caching strategy (PLAN-MISSING-CACHING-STRATEGY).
+
+    A plan that cites read-heavy workloads, hot data, or database contention without
+    a caching strategy leaves a critical performance layer unaddressed. Kiro
+    production-readiness, AWS Well-Architected (Performance Efficiency), and Google
+    SRE best practices all require an explicit caching strategy for read-bound services.
+
+    Guard: deploy vocabulary present.
+    Trigger: ≥1 non-fenced non-heading line with read-heavy/hot-data vocab.
+    Silence: any caching / read-scaling vocabulary anywhere in non-fenced text.
+    """
+    p = catalog.get("PLAN-MISSING-CACHING-STRATEGY")
+    if p is None or not p.applies_to(art.type):
+        return []
+    # Deploy guard.
+    has_deploy_section = any(
+        _DEPLOY_SECTION_RE.search(s.title) for s in art.sections
+    )
+    has_deploy_vocab = _DEPLOY_VOCAB_RE.search(art.raw) is not None
+    if not (has_deploy_section or has_deploy_vocab):
+        return []
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    # Trigger: read-heavy/hot-data vocab on ≥1 non-fenced non-heading line.
+    trigger_line: int | None = None
+    for i, line in enumerate(lines):
+        if fenced[i]:
+            continue
+        if line.lstrip().startswith("#"):
+            continue
+        if _READ_HEAVY_VOCAB_RE.search(line):
+            trigger_line = i + 1
+            break
+    if trigger_line is None:
+        return []
+    # Silence: caching vocabulary anywhere in non-fenced text.
+    non_fenced_text = "\n".join(line for i, line in enumerate(lines) if not fenced[i])
+    if _CACHING_SILENCE_RE.search(non_fenced_text):
+        return []
+    return [_from_pitfall(
+        p,
+        art.path,
+        "PLAN-MISSING-CACHING-STRATEGY: deployment plan describes a read-heavy, "
+        "hot-data, or high-query workload but has no caching strategy. Without a "
+        "caching layer (Redis, Memcached, CDN, cache-aside), read-bound services "
+        "routinely hit database bottlenecks in production. Add a caching strategy "
+        "that specifies the cache store, TTL per entity type, invalidation approach, "
+        "and cache-miss handling "
+        "(Kiro production-readiness, AWS Well-Architected, Google SRE Book Ch 15).",
+        line=trigger_line,
+    )]
+
+
+# ---------------------------------------------------------------------------
 # PLAN-MISSING-LOAD-TEST
 # ---------------------------------------------------------------------------
 # Performance-sensitive signals: throughput, concurrency, TPS/RPS, peak load vocab.
@@ -9771,6 +9872,7 @@ def _plan_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_plan_missing_cdn(art, catalog))
     out.extend(_plan_missing_distributed_tracing(art, catalog))
     out.extend(_plan_missing_api_gateway(art, catalog))
+    out.extend(_plan_missing_caching_strategy(art, catalog))
     out.extend(_plan_missing_load_test(art, catalog))
     out.extend(_plan_missing_encryption_at_rest(art, catalog))
     out.extend(_plan_missing_smoke_test(art, catalog))
