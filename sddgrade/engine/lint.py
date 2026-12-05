@@ -6103,6 +6103,104 @@ def _plan_missing_accessibility_testing(
 
 
 # ---------------------------------------------------------------------------
+# PLAN-MISSING-CACHING-STRATEGY
+# ---------------------------------------------------------------------------
+# PLAN-MISSING-CACHING-STRATEGY: plan has read-heavy DB/API vocabulary but no
+# caching strategy.  Fires once (aggregate) at the first trigger line.  Plan-only.
+_CACHE_TRIGGER_RE = re.compile(
+    r"\bdatabase\s+reads?\b"
+    r"|\breads?\s+from\s+(?:the\s+)?(?:db|database)\b"
+    r"|\bSELECT\b"
+    r"|\bfrequently[\s_-]?accessed\b"
+    r"|\brepeated[\s_-]?quer(?:y|ies)\b"
+    r"|\brepeated[\s_-]?reads?\b"
+    r"|\bhigh[\s_-]?traffic\b"
+    r"|\bread[\s_-]?heavy\b"
+    r"|\bdata\s+retrieval\b"
+    r"|\bfetches?\s+from\s+(?:the\s+)?(?:db|database)\b"
+    r"|\bhot\s+data\b"
+    r"|\bpopular\s+data\b"
+    r"|\brepeated\s+requests?\b",
+    re.IGNORECASE,
+)
+_CACHE_SILENCE_RE = re.compile(
+    r"\bcach(?:e|ing|ed)\b"
+    r"|\bredis\b"
+    r"|\bmemcached\b"
+    r"|\belasticache\b"
+    r"|\bcdn\s+cache\b"
+    r"|\bcache[\s_-]?control\b"
+    r"|\betag\b"
+    r"|\bcache[\s_-]?layer\b"
+    r"|\bcache[\s_-]?strategy\b"
+    r"|\bin[\s_-]?memory\s+cache\b"
+    r"|\bcache[\s_-]?aside\b"
+    r"|\bcache[\s_-]?invalidation\b"
+    r"|\bcache\s+hit\b"
+    r"|\bcache\s+miss\b"
+    r"|\bvarnish\b"
+    r"|\bsquid\b"
+    r"|\bhazelcast\b"
+    r"|\bcaffeine\b"
+    r"|\behcache\b"
+    r"|\bwrite[\s_-]?through\b"
+    r"|\bwrite[\s_-]?behind\b"
+    r"|\bread[\s_-]?through\b",
+    re.IGNORECASE,
+)
+
+
+def _plan_missing_caching_strategy(
+    art: Artifact, catalog: dict[str, Pitfall]
+) -> list[Finding]:
+    """Plan with read-heavy DB/API vocabulary but no caching strategy.
+
+    Guard: deploy vocabulary present.
+    Trigger: ≥1 non-fenced non-heading line contains read-heavy/cache-trigger vocab.
+    Silence: any caching vocabulary anywhere in non-fenced text.
+    """
+    p = catalog.get("PLAN-MISSING-CACHING-STRATEGY")
+    if p is None or not p.applies_to(art.type):
+        return []
+    has_deploy_section = any(
+        _DEPLOY_SECTION_RE.search(s.title) for s in art.sections
+    )
+    has_deploy_vocab = _DEPLOY_VOCAB_RE.search(art.raw) is not None
+    if not (has_deploy_section or has_deploy_vocab):
+        return []
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    trigger_line: int | None = None
+    for i, line in enumerate(lines):
+        if fenced[i]:
+            continue
+        if line.lstrip().startswith("#"):
+            continue
+        if _CACHE_TRIGGER_RE.search(line):
+            trigger_line = i + 1
+            break
+    if trigger_line is None:
+        return []
+    non_fenced_text = "\n".join(line for i, line in enumerate(lines) if not fenced[i])
+    if _CACHE_SILENCE_RE.search(non_fenced_text):
+        return []
+    return [_from_pitfall(
+        p,
+        art.path,
+        "PLAN-MISSING-CACHING-STRATEGY: deployment plan describes read-heavy data "
+        "access patterns (database reads, frequent queries, high-traffic endpoints) "
+        "but names no caching strategy. Repeated database reads for the same hot "
+        "data at scale cause unnecessary load, elevated latency, and increased "
+        "infrastructure cost. Add a 'Caching Strategy' section documenting what "
+        "data is cached, the cache tier (Redis, Memcached, CDN, in-process LRU), "
+        "the caching pattern (cache-aside, read-through), TTL, and invalidation "
+        "strategy. (ISO/IEC 25010 §8.4 Performance Efficiency; Kiro performance "
+        "readiness gate; Twelve-Factor App Principle VI).",
+        line=trigger_line,
+    )]
+
+
+# ---------------------------------------------------------------------------
 # PLAN-MISSING-FILE-UPLOAD-LIMITS
 # ---------------------------------------------------------------------------
 # Trigger: file-upload vocabulary on a plan line.
@@ -9867,6 +9965,7 @@ def _plan_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_plan_no_content_security_policy(art, catalog))
     out.extend(_plan_no_csrf_protection(art, catalog))
     out.extend(_plan_missing_accessibility_testing(art, catalog))
+    out.extend(_plan_missing_caching_strategy(art, catalog))
     out.extend(_plan_missing_file_upload_limits(art, catalog))
     out.extend(_plan_missing_search_index_strategy(art, catalog))
     out.extend(_plan_missing_cdn(art, catalog))
