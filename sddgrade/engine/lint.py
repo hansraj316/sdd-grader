@@ -6017,6 +6017,92 @@ def _plan_no_csrf_protection(art: Artifact, catalog: dict[str, Pitfall]) -> list
 
 
 # ---------------------------------------------------------------------------
+# PLAN-MISSING-ACCESSIBILITY-TESTING
+# ---------------------------------------------------------------------------
+# Silence: any accessibility testing / a11y audit vocabulary anywhere in non-fenced text.
+_A11Y_TEST_SILENCE_RE = re.compile(
+    r"\baxe\b"
+    r"|\baxe[\s_-]?core\b"
+    r"|\bpa11y\b"
+    r"|\blighthouse[\s_-]?audit\b"
+    r"|\blighthouse[\s_-]?ci\b"
+    r"|\bdeque\b"
+    r"|\baria[\s_-]?testing\b"
+    r"|\baccessibility[\s_-]?testing\b"
+    r"|\baccessibility[\s_-]?check\b"
+    r"|\baccessibility[\s_-]?audit\b"
+    r"|\baccessibility[\s_-]?test\b"
+    r"|\baccessibility[\s_-]?ci\b"
+    r"|\bwcag[\s_-]?test\b"
+    r"|\bscreen[\s_-]?reader[\s_-]?test\b"
+    r"|\bscreen[\s_-]?reader[\s_-]?testing\b"
+    r"|\bkeyboard[\s_-]?navigation[\s_-]?test\b"
+    r"|\bkeyboard[\s_-]?navigation[\s_-]?testing\b"
+    r"|\ba11y[\s_-]?test\b"
+    r"|\ba11y[\s_-]?audit\b"
+    r"|\bautomated[\s_-]?accessibility\b",
+    re.IGNORECASE,
+)
+
+
+def _plan_missing_accessibility_testing(
+    art: Artifact, catalog: dict[str, Pitfall]
+) -> list[Finding]:
+    """Browser-facing deployment plan with no accessibility testing strategy (PLAN-MISSING-ACCESSIBILITY-TESTING).
+
+    A plan describing a React/Vue/Angular/SPA/frontend app should state the
+    accessibility testing strategy; omitting it means accessibility regressions
+    have no detection mechanism.
+
+    Guard: deploy vocabulary present.
+    Trigger: ≥1 non-fenced non-heading line contains browser-facing API vocabulary.
+    Silence: any a11y testing vocabulary anywhere in non-fenced text.
+    """
+    p = catalog.get("PLAN-MISSING-ACCESSIBILITY-TESTING")
+    if p is None or not p.applies_to(art.type):
+        return []
+    # Deploy guard.
+    has_deploy_section = any(
+        _DEPLOY_SECTION_RE.search(s.title) for s in art.sections
+    )
+    has_deploy_vocab = _DEPLOY_VOCAB_RE.search(art.raw) is not None
+    if not (has_deploy_section or has_deploy_vocab):
+        return []
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    # Trigger: browser-facing vocab on ≥1 non-fenced non-heading line.
+    trigger_line: int | None = None
+    for i, line in enumerate(lines):
+        if fenced[i]:
+            continue
+        if line.lstrip().startswith("#"):
+            continue
+        if _BROWSER_API_VOCAB_RE.search(line):
+            trigger_line = i + 1
+            break
+    if trigger_line is None:
+        return []
+    # Silence: a11y testing vocabulary anywhere in non-fenced text.
+    non_fenced_text = "\n".join(line for i, line in enumerate(lines) if not fenced[i])
+    if _A11Y_TEST_SILENCE_RE.search(non_fenced_text):
+        return []
+    return [_from_pitfall(
+        p,
+        art.path,
+        "PLAN-MISSING-ACCESSIBILITY-TESTING: deployment plan describes a browser-facing "
+        "application (SPA/React/Vue/Angular/Next.js/Nuxt/frontend) but has no "
+        "accessibility testing strategy. Without axe-core, pa11y, or Lighthouse CI "
+        "in the pipeline and a manual screen-reader/keyboard-navigation protocol, "
+        "accessibility regressions ship undetected. Add an accessibility testing "
+        "section documenting automated tooling (e.g. axe-core via jest-axe/cypress-axe, "
+        "pa11y CI, Lighthouse CI score gate) and manual verification steps. "
+        "(WCAG 2.1, Section 508, Tessl deployment checklist, ISO/IEC 25010 §4.1.5 "
+        "Usability).",
+        line=trigger_line,
+    )]
+
+
+# ---------------------------------------------------------------------------
 # PLAN-MISSING-FILE-UPLOAD-LIMITS
 # ---------------------------------------------------------------------------
 # Trigger: file-upload vocabulary on a plan line.
@@ -6768,6 +6854,92 @@ def _plan_missing_distributed_tracing(art: Artifact, catalog: dict[str, Pitfall]
         "distributed tracing section naming the instrumentation library, trace "
         "backend, and correlation-ID propagation approach (Kiro production-readiness, "
         "CNCF Cloud Native Trail Map — Observability).",
+        line=trigger_line,
+    )]
+
+
+# ---------------------------------------------------------------------------
+# PLAN-MISSING-API-GATEWAY
+# ---------------------------------------------------------------------------
+# Silence: any API gateway / ingress controller vocabulary anywhere in non-fenced text.
+_API_GATEWAY_SILENCE_RE = re.compile(
+    r"\bapi[\s_-]?gateway\b"
+    r"|\bkong\b"
+    r"|\baws[\s_-]?api[\s_-]?gateway\b"
+    r"|\bazure[\s_-]?api[\s_-]?management\b"
+    r"|\bnginx[\s_-]?ingress\b"
+    r"|\benvoy[\s_-]?(?:proxy|gateway|ingress)\b"
+    r"|\bistio[\s_-]?(?:ingress|gateway)\b"
+    r"|\btraefik\b"
+    r"|\bambassador\b"
+    r"|\bapigee\b"
+    r"|\bgravitee\b"
+    r"|\btyk\b"
+    r"|\bhaproxy\b"
+    r"|\bingress[\s_-]?controller\b"
+    r"|\breverse[\s_-]?proxy\b"
+    r"|\bedge[\s_-]?service\b"
+    r"|\bBFF\b"
+    r"|\bbackend[\s_-]?for[\s_-]?frontend\b"
+    r"|\bkubernetes[\s_-]?ingress\b"
+    r"|\bk8s[\s_-]?ingress\b"
+    r"|\baws[\s_-]?alb\b"
+    r"|\bapplication[\s_-]?load[\s_-]?balancer\b",
+    re.IGNORECASE,
+)
+
+
+def _plan_missing_api_gateway(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
+    """Microservices deployment plan with no API gateway or ingress strategy.
+
+    Without a unified entry point (API gateway or ingress controller), microservices
+    architectures suffer N-to-N coupling, duplicated auth/rate-limiting logic, and
+    no centralized routing or security policy. Kiro production-readiness, Netflix/AWS
+    microservices best practices, and CNCF Cloud Native Landscape all require an
+    API gateway or ingress for any multi-service deployment.
+
+    Guard: deploy vocabulary present.
+    Trigger: ≥1 non-fenced non-heading line with microservices/service-mesh vocab.
+    Silence: any API gateway / ingress controller vocabulary anywhere in non-fenced text.
+    """
+    p = catalog.get("PLAN-MISSING-API-GATEWAY")
+    if p is None or not p.applies_to(art.type):
+        return []
+    # Deploy guard.
+    has_deploy_section = any(
+        _DEPLOY_SECTION_RE.search(s.title) for s in art.sections
+    )
+    has_deploy_vocab = _DEPLOY_VOCAB_RE.search(art.raw) is not None
+    if not (has_deploy_section or has_deploy_vocab):
+        return []
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    # Trigger: microservices/service-mesh vocab on ≥1 non-fenced non-heading line.
+    trigger_line: int | None = None
+    for i, line in enumerate(lines):
+        if fenced[i]:
+            continue
+        if line.lstrip().startswith("#"):
+            continue
+        if _MICROSERVICE_VOCAB_RE.search(line):
+            trigger_line = i + 1
+            break
+    if trigger_line is None:
+        return []
+    # Silence: API gateway / ingress vocabulary anywhere in non-fenced text.
+    non_fenced_text = "\n".join(line for i, line in enumerate(lines) if not fenced[i])
+    if _API_GATEWAY_SILENCE_RE.search(non_fenced_text):
+        return []
+    return [_from_pitfall(
+        p,
+        art.path,
+        "PLAN-MISSING-API-GATEWAY: deployment plan describes a microservices or "
+        "multi-service system but has no API gateway or ingress controller strategy. "
+        "Without a unified entry point, each service must implement its own auth, "
+        "rate-limiting, and routing, creating N-to-N coupling. Add an API gateway or "
+        "ingress strategy (Kong, AWS API Gateway, nginx ingress, Envoy, Traefik, "
+        "Istio ingress, or a BFF) to centralize cross-cutting concerns "
+        "(Kiro production-readiness, Netflix/AWS microservices best practices, CNCF).",
         line=trigger_line,
     )]
 
@@ -9593,10 +9765,12 @@ def _plan_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_plan_missing_cors_policy(art, catalog))
     out.extend(_plan_no_content_security_policy(art, catalog))
     out.extend(_plan_no_csrf_protection(art, catalog))
+    out.extend(_plan_missing_accessibility_testing(art, catalog))
     out.extend(_plan_missing_file_upload_limits(art, catalog))
     out.extend(_plan_missing_search_index_strategy(art, catalog))
     out.extend(_plan_missing_cdn(art, catalog))
     out.extend(_plan_missing_distributed_tracing(art, catalog))
+    out.extend(_plan_missing_api_gateway(art, catalog))
     out.extend(_plan_missing_load_test(art, catalog))
     out.extend(_plan_missing_encryption_at_rest(art, catalog))
     out.extend(_plan_missing_smoke_test(art, catalog))
