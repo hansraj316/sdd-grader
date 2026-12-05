@@ -1492,6 +1492,17 @@ detect = "Guard: plan artifact with deploy vocabulary (_DEPLOY_VOCAB_RE / _DEPLO
 fix = "Add a Distributed Tracing section to the deployment plan. Specify: (1) the instrumentation library (e.g., OpenTelemetry SDK for your language); (2) the trace backend (Jaeger, Zipkin, Tempo, AWS X-Ray, Datadog APM, New Relic); (3) the trace context propagation format (W3C Trace Context / traceparent header, or B3); (4) which services are instrumented; (5) sampling rate. Example: 'Distributed Tracing: all services instrumented with OpenTelemetry SDK (Go). Traces exported via OTLP to Jaeger (self-hosted). W3C traceparent header propagated across all HTTP and gRPC calls. Head-based sampling at 10% in production; 100% sampling in staging. Trace retention: 14 days.' If the platform provides automatic instrumentation (AWS X-Ray auto-instrument, Datadog APM auto-inject), name it and state whether it covers all inter-service calls."
 
 [[pitfall]]
+id = "PLAN-MISSING-API-GATEWAY"
+name = "Microservices deployment plan with no API gateway or ingress strategy"
+dimension = "completeness"
+artifacts = ["plan"]
+severity = "high"
+method = "lint"
+why = "In a microservices architecture, without a unified entry point (API gateway or ingress controller), every service must independently implement auth, rate-limiting, SSL termination, routing, and observability, creating N-to-N coupling and duplicated cross-cutting logic. An API gateway centralizes these concerns, enforces security policy at the perimeter, and provides a single entry point for external clients. Kiro's production-readiness gate requires an API gateway or ingress strategy for any multi-service deployment. Netflix, Amazon, and other microservices pioneers identify the API gateway as a foundational pattern. The CNCF Cloud Native Landscape treats ingress/gateway (Kong, Envoy, Traefik, Istio) as standard infrastructure for Kubernetes-based systems."
+detect = "Guard: plan artifact with deploy vocabulary (_DEPLOY_VOCAB_RE / _DEPLOY_SECTION_RE). Trigger _MICROSERVICE_VOCAB_RE: ≥1 non-fenced non-heading line matches microservice/service-mesh vocabulary. Silence _API_GATEWAY_SILENCE_RE (≥20 alternatives): api gateway, kong, aws api gateway, azure api management, nginx ingress, envoy ingress, istio ingress, traefik, ambassador, apigee, gravitee, tyk, haproxy, ingress controller, reverse proxy, edge service, BFF, backend for frontend, kubernetes ingress, k8s ingress, aws alb, application load balancer — anywhere in non-fenced text. Fire one aggregate finding at first microservice-vocab line."
+fix = "Add an API Gateway / Ingress section to the deployment plan. Specify: (1) which gateway or ingress controller will be used (Kong, AWS API Gateway, nginx ingress, Traefik, Istio, Envoy Gateway, Ambassador); (2) which cross-cutting concerns it handles (auth, rate-limiting, SSL termination, routing, request logging); (3) how external clients reach the services (single entry point, host-based or path-based routing). Example: 'API Gateway: Kong (self-hosted on Kubernetes). Handles JWT validation, rate-limiting (100 req/s per tenant), and HTTPS termination. Routes: /api/users → user-service, /api/orders → order-service. TLS terminated at Kong; mTLS between Kong and upstream services.'"
+
+[[pitfall]]
 id = "SPEC-FR-COMPOUND"
 name = "FR-/NFR- requirement line contains two or more shall/must verbs (compound atomic violation)"
 dimension = "clarity"
