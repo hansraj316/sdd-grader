@@ -2012,6 +2012,17 @@ detect = "Guard: plan artifact with deployment vocabulary (_DEPLOY_VOCAB_RE or _
 fix = "Add a 'Backup Verification' or 'Recovery Testing' subsection to your deployment plan's backup strategy. Document: (1) how restore is tested (e.g., 'monthly restore drill to staging'); (2) the schedule (e.g., 'automated weekly PITR test'); (3) what success looks like (e.g., 'row counts match; application starts and passes smoke test'). Example: 'Backups: daily pg_dump to S3 (retained 30 days). Restore verification: automated monthly restore drill to an isolated staging instance; row counts and schema version checked; alert fires if drill fails. PITR tested quarterly against a production snapshot.' Reference: Kiro production-readiness (backup restore tested); NIST SP 800-34 Rev.1 §3.4.3; CNCF Production Readiness Review."
 
 [[pitfall]]
+id = "PLAN-MISSING-ACCESSIBILITY-TESTING"
+name = "Browser-facing deployment plan with no accessibility testing strategy"
+dimension = "completeness"
+artifacts = ["plan"]
+severity = "medium"
+method = "lint"
+why = "WCAG 2.1 Guideline 1 requires perceivability, operability, understandability, and robustness for all browser-facing UIs. Section 508 and EN 301 549 mandate accessibility conformance for public-sector and many commercial applications. SPEC-UI-MISSING-ACCESSIBILITY catches specs that omit a11y requirements, but a plan can include WCAG requirements while still shipping with no axe/pa11y/screen-reader testing strategy. Without automated accessibility testing in the CI/CD pipeline (axe-core, pa11y, Lighthouse) and manual verification (keyboard navigation, screen reader) the deployment has no mechanism to detect regressions. Tessl's deployment checklist and ISO/IEC 25010 §4.1.5 Usability both require a verifiable accessibility conformance strategy."
+detect = "Guard: plan artifact with deployment vocabulary (_DEPLOY_VOCAB_RE/_DEPLOY_SECTION_RE). Trigger: ≥1 non-fenced, non-heading line contains browser-facing application vocabulary — SPA, React, Vue, Angular, Next.js, Nuxt, Svelte, frontend, web client, browser client, browser-based, fetch API, XMLHttpRequest (reuses _BROWSER_API_VOCAB_RE). Silence: document-level scan for accessibility testing vocabulary — axe, axe-core, pa11y, lighthouse audit, deque, aria testing, accessibility testing, accessibility check, accessibility audit, accessibility test, wcag test, screen reader test, screen reader testing, keyboard navigation testing, keyboard navigation test, a11y test, a11y audit, automated accessibility, accessibility ci. One aggregate finding anchored at first trigger line. Plan artifact only."
+fix = "Add an 'Accessibility Testing' or 'a11y Strategy' section to your deployment plan. Document: (1) automated checks in CI — e.g., axe-core (via jest-axe, cypress-axe, or the axe CLI) or pa11y, configured to fail the build on WCAG 2.1 AA violations; (2) Lighthouse CI accessibility score gate (e.g., minimum score 90); (3) manual testing protocol — keyboard-only navigation smoke test, and screen-reader check with NVDA/JAWS/VoiceOver before each major release. Reference: WCAG 2.1 (https://www.w3.org/TR/WCAG21/); Section 508; Deque axe-core (https://github.com/dequelabs/axe-core); pa11y (https://pa11y.org/); Tessl deployment checklist; ISO/IEC 25010 §4.1.5 Usability."
+
+[[pitfall]]
 id = "PLAN-MISSING-SECRET-ROTATION"
 name = "Plan uses API keys or signing keys with no rotation or expiry strategy"
 dimension = "completeness"
