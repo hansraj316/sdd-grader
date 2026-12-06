@@ -3,7 +3,7 @@
 STATUS: ACTIVE
 Iteration: 172
 Last run: 2026-12-06
-Open loop PRs: 2
+Open loop PRs: 2  (PR #392 is CI-green + mergeable; auto-mode blocks merge — needs human)
 Consecutive empty research rounds: 0
 
 This file is the loop's only memory between runs. The loop reads it first and writes it
