@@ -1,9 +1,9 @@
 # SDD-Grader Improvement Loop — State
 
 STATUS: ACTIVE
-Iteration: 171
-Last run: 2026-12-05
-Open loop PRs: 1
+Iteration: 172
+Last run: 2026-12-06
+Open loop PRs: 2
 Consecutive empty research rounds: 0
 
 This file is the loop's only memory between runs. The loop reads it first and writes it
@@ -33,7 +33,8 @@ Each idea: `[ ] <id> — <what> (source)`. Mark `[~]` in-PR, `[x]` merged, `[!]`
 - [x] plan-missing-api-gateway — PLAN-MISSING-API-GATEWAY: microservices deployment plan with no API gateway or ingress strategy → issue #377 → PR #379 → merged 2026-12-05
 - [x] spec-nfr-storage-no-quota — SPEC-NFR-STORAGE-NO-QUOTA: storage/data-volume NFR line with no numeric size limit or growth projection → issue #376 → PR #381 → merged 2026-12-05
 - [x] plan-missing-caching-strategy — PLAN-MISSING-CACHING-STRATEGY: plan with read-heavy DB/API vocab but no caching strategy → issue #382 → PR #388 → merged 2026-12-05
-- [~] spec-missing-dependency-section — SPEC-MISSING-DEPENDENCY-SECTION: spec references external SaaS services but has no External Dependencies section → issue #385 → PR #391
+- [~] spec-missing-dependency-section — SPEC-MISSING-DEPENDENCY-SECTION: spec references external SaaS services but has no External Dependencies section → issue #385 → PR #391 (conflict; needs force-push by human)
+- [~] fix-storage-quota-bugs — fix false positive ('data at rest' trigger) + false negative (KB/KiB silence) in SPEC-NFR-STORAGE-NO-QUOTA → issues #389 #390 → PR #392
 - [ ] data-model-missing-indexes — DATA-MODEL-MISSING-INDEXES: data model with query-critical fields but no index defined → issue #383
 - [ ] plan-missing-idempotency-strategy — PLAN-MISSING-IDEMPOTENCY-STRATEGY: plan with write/queue operations but no idempotency strategy → issue #384
 - [ ] adapter-openspec — Add an OpenSpec adapter (change proposals + specs) behind the existing ArtifactAdapter seam; `--tool openspec` / auto-detect. (OpenSpec)
@@ -118,6 +119,7 @@ Tessl, and Spec-Kit extensions/presets.)
 
 ## Merged
 
+- iter 172 (2026-12-06): Phase 0 — synced main (11 commits ahead); Phase 1 — PR #391 (SPEC-MISSING-DEPENDENCY-SECTION) has merge conflict AND is draft; rebased branch locally (resolved benchmark timestamp conflict), gates passed (pytest 2588 green, benchmark PASS), but force-push denied by auto-mode classifier; left PR #391 for human to push rebased branch manually; Phase 2 — 7 open loop-candidate issues; Phase 4 — fixed 2 precision bugs in SPEC-NFR-STORAGE-NO-QUOTA: (1) removed 'data at rest' from _NFR_STORAGE_VOCAB_RE (encryption FPs, issue #389), (2) added KB/KiB to _NFR_STORAGE_QUOTA_SILENCE_RE (missing silence units, issue #390); 5 regression tests added (22 total); pytest 2578 green; benchmark PASS; Phase 6 opened PR #392 (Closes #389, Closes #390); awaiting CI.
 - iter 171 (2026-12-05): Phase 1 — PRs #378 (PLAN-MISSING-ACCESSIBILITY-TESTING), #379 (PLAN-MISSING-API-GATEWAY), #381 (SPEC-NFR-STORAGE-NO-QUOTA) all confirmed merged; Phase 2 — 1 open loop-candidate issue (#385 SPEC-MISSING-DEPENDENCY-SECTION); Phase 4 implemented #385: _EXT_SVC_NAME_RE (34-service: Stripe/SendGrid/Twilio/Firebase/Auth0/Okta/Plaid/Braintree/PayPal/Mailgun/Postmark/Sendbird/Algolia/Cloudinary/PagerDuty/Sentry/LaunchDarkly/Zendesk/Salesforce/HubSpot/Recurly/Avalara/TaxJar/Chargify/Supabase/Typesense/Meilisearch/Mixpanel/New Relic/Datadog/Google Analytics/OpenAI/Freshdesk) + _EXT_DEP_SECTION_RE (8-heading-pattern silence); spec-only; guard ≥2 non-fenced FR-/NFR- lines; one aggregate finding at first service-name hit; wired into _spec_checks() after _spec_missing_i18n_strategy; pitfall dimension=completeness severity=high; 15 unit tests (7 fire, 8 silent); pytest 2551 green; benchmark PASS (good=100, bad<70); Phase 6 opened draft PR #391 (issue #385); awaiting CI.
 - iter 169 (2026-12-05): Phase 1 — squash-merged PR #381 (SPEC-NFR-STORAGE-NO-QUOTA, loop/spec-nfr-storage-no-quota-17964592825121; CI green test+package both success; issue #376 auto-closed), 0 open loop PRs; Phase 2 — 0 open loop-candidate issues → Phase 3 research; created 3 new issues #382 (PLAN-MISSING-CACHING-STRATEGY), #383 (DATA-MODEL-MISSING-INDEXES), #384 (PLAN-MISSING-IDEMPOTENCY-STRATEGY); Phase 4 implemented #382: _CACHE_TRIGGER_RE (12-alternative: database read/s, reads from (the) db/database, SELECT, frequently-accessed, repeated quer(y|ies), repeated reads, high-traffic, read-heavy, data retrieval, fetches from (the) db/database, hot data, popular data, repeated requests) + _CACHE_SILENCE_RE (21-pattern: cache/caching/cached, redis, memcached, elasticache, cdn cache, cache-control, etag, cache layer/strategy, in-memory cache, cache-aside, cache invalidation, cache hit/miss, varnish, squid, hazelcast, caffeine, ehcache, write-through, write-behind, read-through) + _plan_missing_caching_strategy(); deploy-vocab guard + fenced-block exclusion + heading exclusion; one aggregate finding at first trigger line; plan-only; wired into _plan_checks() after _plan_missing_accessibility_testing; pitfall dimension=completeness severity=medium; 16 unit tests (6 fire, 10 silent); pytest 2569 green; benchmark PASS; Phase 6 opened draft PR #388; user marked ready; squash-merged PR #388 (issue #382 closed), 0 open loop PRs; Codex bot review on PR #380 (closed) flagged 2 bugs in merged SPEC-NFR-STORAGE-NO-QUOTA code: (1) #389 'data at rest' trigger fires on encryption NFRs (false positive), (2) #390 KB/KiB missing from silence regex; both filed as loop-candidate bugs for next run.
 - iter 168 (2026-12-05): Phase 1 — user manually merged PR #378 (PLAN-MISSING-ACCESSIBILITY-TESTING, issue #375 auto-closed) and PR #379 (PLAN-MISSING-API-GATEWAY, issue #377 auto-closed); PR #380 (SPEC-NFR-STORAGE-NO-QUOTA) had merge conflict (reports/benchmarks/latest.json timestamp); resolved conflict, pushed merge commit, tests 2553 green; PR #380 awaiting CI re-run on new head sha 619487a.
