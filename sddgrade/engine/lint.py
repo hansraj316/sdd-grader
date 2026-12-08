@@ -3799,10 +3799,11 @@ _IDEMPOTENCY_STRATEGY_SILENCE_RE = re.compile(
     r"|\bdedupe\b"
     r"|\bat.?most.?once\b"
     r"|\bduplicate\s+detection\b"
-    r"|\brequest.?id\b"
     r"|\bx-idempotency\b"
     r"|\bupsert\b"
-    r"|\bon\s+conflict\b",
+    r"|\bon\s+conflict\b"
+    r"|\bunique\b.*\bconstraint\b"
+    r"|\bconditional\b.*\bwrite\b",
     re.IGNORECASE,
 )
 

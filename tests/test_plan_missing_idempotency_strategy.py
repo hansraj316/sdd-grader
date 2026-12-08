@@ -224,12 +224,45 @@ def test_silent_idempotent_keyword():
     assert PITFALL not in _ids(art)
 
 
-def test_silent_request_id():
-    """request-id strategy → silent."""
+def test_silent_request_id_with_deduplication():
+    """request-id paired with deduplication keyword → silent (deduplication word silences it)."""
     art = _plan("""
         ## Deployment
 
         - The payment service processes payments via Stripe.
         - Each payment includes a unique request-id for deduplication.
+    """)
+    assert PITFALL not in _ids(art)
+
+
+def test_fire_request_id_tracing_only():
+    """request-id used only for tracing/logging → still fires (request-id alone is NOT idempotency)."""
+    art = _plan("""
+        ## Deployment
+
+        - The service deploys to Kubernetes.
+        - POST /orders creates new orders, stored in PostgreSQL.
+        - Generate a fresh request-id for every HTTP attempt and log it for tracing.
+    """)
+    assert PITFALL in _ids(art)
+
+
+def test_silent_unique_constraint():
+    """unique constraint strategy → silent."""
+    art = _plan("""
+        ## Deployment
+
+        - POST /orders inserts a new order row.
+        - A unique constraint on the client_operation_key column prevents duplicate rows on retry.
+    """)
+    assert PITFALL not in _ids(art)
+
+
+def test_silent_conditional_write():
+    """conditional write strategy → silent."""
+    art = _plan("""
+        ## Deployment
+
+        - POST /orders creates new orders via a conditional write that checks for existing order ID.
     """)
     assert PITFALL not in _ids(art)
