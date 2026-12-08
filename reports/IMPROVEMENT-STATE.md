@@ -1,9 +1,9 @@
 # SDD-Grader Improvement Loop — State
 
 STATUS: ACTIVE
-Iteration: 174
+Iteration: 175
 Last run: 2026-12-08
-Open loop PRs: 1  (PR #391 SPEC-MISSING-DEPENDENCY-SECTION conflict needs human force-push)
+Open loop PRs: 1  (PR #391 SPEC-MISSING-DEPENDENCY-SECTION conflict — needs human rebase/force-push)
 Consecutive empty research rounds: 0
 
 This file is the loop's only memory between runs. The loop reads it first and writes it
@@ -119,6 +119,7 @@ Tessl, and Spec-Kit extensions/presets.)
 
 ## Merged
 
+- iter 175 (2026-12-08): Phase 0 — synced main; Phase 1 — merged PR #392 (loop/fix-storage-quota-bugs, CI green+mergeable); PR #391 dirty/conflicted, left for human; Phase 2 — 1 open loop/* PR; found PR #393 (PLAN-MISSING-IDEMPOTENCY-STRATEGY) already merged by iter-174 session; local implementation was redundant but confirmed identical coverage (23 tests green, benchmark PASS good=100.0 bad=50.8). No new PR opened this run.
 - iter 174 (2026-12-08): Phase 0 — synced main; Phase 1 — PR #391 (SPEC-MISSING-DEPENDENCY-SECTION) still dirty: rebased locally (resolved benchmark timestamp conflict, all 2593 tests pass, benchmark PASS), force-push blocked by auto-mode; commented on PR asking human to force-push; Phase 2 — 1 open loop/* PR (< 3), 5 open issues (excluding #385 in PR #391); Phase 4 implemented #384: _WRITE_OP_VOCAB_RE (12-pattern) + _IDEMPOTENCY_STRATEGY_SILENCE_RE (10→11-pattern after Codex fix) + _plan_missing_idempotency_strategy(); deploy-vocab guard + fenced-block + heading exclusion; one aggregate finding at first trigger line; plan-only; wired into _plan_checks() after _plan_no_idempotency; pitfall dimension=completeness severity=high; Codex P2 findings fixed (removed request-id from silence, added unique constraint + conditional write); 20 tests (7 fire, 13 silent); pytest 2598 green; benchmark PASS; squash-merged PR #393 (issue #384 closed) 2026-12-08.
 - iter 173 (2026-12-08): Phase 7 — committed and pushed iter 173 state update to main (PR #392 merged, issues #389 #390 closed).
 - iter 172 (2026-12-06): Phase 0 — synced main (11 commits ahead); Phase 1 — PR #391 (SPEC-MISSING-DEPENDENCY-SECTION) has merge conflict AND is draft; rebased branch locally (resolved benchmark timestamp conflict), gates passed (pytest 2588 green, benchmark PASS), but force-push denied by auto-mode classifier; left PR #391 for human to push rebased branch manually; Phase 2 — 7 open loop-candidate issues; Phase 4 — fixed 2 precision bugs in SPEC-NFR-STORAGE-NO-QUOTA: (1) removed 'data at rest' from _NFR_STORAGE_VOCAB_RE (encryption FPs, issue #389), (2) added KB/KiB to _NFR_STORAGE_QUOTA_SILENCE_RE (missing silence units, issue #390); 5 regression tests added (22 total); pytest 2578 green; benchmark PASS; Phase 6 opened PR #392 (Closes #389, Closes #390); awaiting CI.
