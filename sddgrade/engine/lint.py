@@ -3771,6 +3771,81 @@ def _plan_no_idempotency(art: Artifact, catalog: dict[str, Pitfall]) -> list[Fin
 
 
 # ---------------------------------------------------------------------------
+# PLAN-MISSING-IDEMPOTENCY-STRATEGY: write-operation vocab with no idempotency strategy.
+# ---------------------------------------------------------------------------
+
+# Trigger: plan line contains write-operation vocabulary (POST, insert, queue consumer, etc.)
+_WRITE_OP_VOCAB_RE = re.compile(
+    r"\bPOST\s+/"
+    r"|\bcreate\s+endpoint\b"
+    r"|\bwrites?\s+to\s+(?:the\s+)?(?:db|database)\b"
+    r"|\binserts?\s+(?:into\b|a\b|the\b|new\b)"
+    r"|\bmessage\s+consumer\b"
+    r"|\bevent\s+handler\b"
+    r"|\bqueue\s+worker\b"
+    r"|\bwebhook\s+handler\b"
+    r"|\bpayment\s+processing\b"
+    r"|\bcharge(?:s|d)?\b.*\bcustomer\b"
+    r"|\border\s+creation\b"
+    r"|\bprocess(?:es|ing)?\s+(?:a\s+)?(?:message|event|payment|order)\b",
+    re.IGNORECASE,
+)
+
+# Silence: idempotency vocabulary anywhere in the document.
+_IDEMPOTENCY_STRATEGY_SILENCE_RE = re.compile(
+    r"\bidempoten"
+    r"|\bexactly.?once\b"
+    r"|\bdeduplicat"
+    r"|\bdedupe\b"
+    r"|\bat.?most.?once\b"
+    r"|\bduplicate\s+detection\b"
+    r"|\brequest.?id\b"
+    r"|\bx-idempotency\b"
+    r"|\bupsert\b"
+    r"|\bon\s+conflict\b",
+    re.IGNORECASE,
+)
+
+
+def _plan_missing_idempotency_strategy(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
+    """Plan with write-operation vocabulary but no idempotency strategy (PLAN-MISSING-IDEMPOTENCY-STRATEGY).
+
+    A plan that describes POST endpoints, message consumers, payment processing, or other
+    write operations without an idempotency strategy risks duplicate side-effects on retry:
+    duplicate charges, duplicate records, repeated notifications.
+
+    Distinct from PLAN-NO-IDEMPOTENCY (fires on retry/reprocess vocab, this fires on write vocab).
+    Sources: Kiro production-readiness (Data Integrity), Stripe/AWS idempotency best practices,
+    ISO 25010 §8.4.3 Fault Tolerance.
+    """
+    p = catalog.get("PLAN-MISSING-IDEMPOTENCY-STRATEGY")
+    if p is None or not p.applies_to(art.type):
+        return []
+    has_deploy_section = any(_DEPLOY_SECTION_RE.search(s.title) for s in art.sections)
+    has_deploy_vocab = _DEPLOY_VOCAB_RE.search(art.raw) is not None
+    if not (has_deploy_section or has_deploy_vocab):
+        return []
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    write_hit: int | None = None
+    for i, line in enumerate(lines):
+        if not fenced[i] and not line.lstrip().startswith("#") and _WRITE_OP_VOCAB_RE.search(line):
+            write_hit = i + 1
+            break
+    if write_hit is None:
+        return []
+    if _IDEMPOTENCY_STRATEGY_SILENCE_RE.search(art.raw):
+        return []
+    return [_from_pitfall(
+        p,
+        art.path,
+        "Deployment plan describes write operations (POST endpoints, message consumers, "
+        "payment processing) but has no idempotency strategy.",
+        line=write_hit,
+    )]
+
+
+# ---------------------------------------------------------------------------
 # PLAN-MISSING-CIRCUIT-BREAKER: retry/timeout vocab with no circuit-breaker strategy.
 # ---------------------------------------------------------------------------
 
@@ -9941,6 +10016,7 @@ def _plan_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_plan_missing_runbook(art, catalog))
     out.extend(_plan_async_no_dlq(art, catalog))
     out.extend(_plan_no_idempotency(art, catalog))
+    out.extend(_plan_missing_idempotency_strategy(art, catalog))
     out.extend(_plan_hardcoded_config(art, catalog))
     out.extend(_plan_no_feature_flag(art, catalog))
     out.extend(_plan_no_rate_limiting(art, catalog))
