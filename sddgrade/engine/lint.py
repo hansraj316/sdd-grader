@@ -8872,7 +8872,6 @@ _NFR_STORAGE_VOCAB_RE = re.compile(
     r"|\bstorage\s+capacity\b"
     r"|\bdata\s+volumes?\b"
     r"|\bfile\s+storage\b"
-    r"|\bdata\s+at\s+rest\b"
     r"|\bstorage\s+limit\b"
     r"|\bstorage\s+footprint\b"
     r"|\bobject\s+storage\b"
@@ -8884,7 +8883,7 @@ _NFR_STORAGE_VOCAB_RE = re.compile(
 )
 _NFR_STORAGE_QUOTA_SILENCE_RE = re.compile(
     r"(?:"
-    r"\d[\d,]*\s*(?:GB|MB|TB|PB|EB|GiB|MiB|TiB|PiB|bytes?|kilobytes?|megabytes?|gigabytes?|terabytes?)\b"
+    r"\d[\d,]*\s*(?:GB|MB|TB|PB|EB|GiB|MiB|TiB|PiB|KB|KiB|bytes?|kilobytes?|megabytes?|gigabytes?|terabytes?)\b"
     r"|\bquota\b"
     r"|\bsize\s+limit\b"
     r"|\bmax(?:imum)?\s+size\b"
@@ -8894,7 +8893,7 @@ _NFR_STORAGE_QUOTA_SILENCE_RE = re.compile(
     r"|\bdata\s+lifecycle\b"
     r"|\bper\s+user\b"
     r"|\bper\s+tenant\b"
-    r"|\b\d[\d,.]*\s*(?:GB|MB|TB|PB|EB|GiB|MiB|TiB|PiB|bytes?|kilobytes?|megabytes?|gigabytes?|terabytes?|files?|objects?|records?)\b"
+    r"|\b\d[\d,.]*\s*(?:GB|MB|TB|PB|EB|GiB|MiB|TiB|PiB|KB|KiB|bytes?|kilobytes?|megabytes?|gigabytes?|terabytes?|files?|objects?|records?)\b"
     r"|\b(?:up\s+to|at\s+most|maximum|at\s+least|minimum|no\s+more\s+than)\s+\d"
     r")",
     re.IGNORECASE,

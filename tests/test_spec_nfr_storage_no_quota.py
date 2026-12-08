@@ -218,3 +218,57 @@ def test_silent_digit_on_line():
         - NFR-008: The system shall support file storage for up to 1,000,000 files.
     """)
     assert PITFALL not in _ids(art)
+
+
+# ---------------------------------------------------------------------------
+# Bug-fix regression tests (#389, #390)
+# ---------------------------------------------------------------------------
+
+def test_silent_encryption_data_at_rest():
+    """'data at rest' in an encryption NFR must NOT fire (bug #389: false positive)."""
+    art = _spec("""
+        ## Requirements
+
+        - NFR-010: The system shall encrypt data at rest with AES-256.
+    """)
+    assert PITFALL not in _ids(art)
+
+
+def test_silent_data_at_rest_with_tls():
+    """'data at rest' paired with TLS → silent (encryption context, not storage volume)."""
+    art = _spec("""
+        ## Requirements
+
+        - NFR-011: The system shall protect data at rest and in transit using TLS 1.3.
+    """)
+    assert PITFALL not in _ids(art)
+
+
+def test_silent_storage_capacity_with_kb():
+    """Explicit KB quota → silent (bug #390: KB missing from silence regex)."""
+    art = _spec("""
+        ## Requirements
+
+        - NFR-012: The device shall provide storage capacity of 512 KB per session.
+    """)
+    assert PITFALL not in _ids(art)
+
+
+def test_silent_storage_capacity_with_kib():
+    """Explicit KiB quota → silent (bug #390: KiB missing from silence regex)."""
+    art = _spec("""
+        ## Requirements
+
+        - NFR-013: The firmware shall use at most 256 KiB of flash storage.
+    """)
+    assert PITFALL not in _ids(art)
+
+
+def test_fire_storage_capacity_no_number_still_fires():
+    """Plain 'storage capacity' with no number still fires after the bug fixes."""
+    art = _spec("""
+        ## Requirements
+
+        - NFR-014: The system shall provide adequate storage capacity.
+    """)
+    assert PITFALL in _ids(art)
