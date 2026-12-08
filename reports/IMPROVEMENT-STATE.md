@@ -1,9 +1,9 @@
 # SDD-Grader Improvement Loop — State
 
 STATUS: ACTIVE
-Iteration: 172
-Last run: 2026-12-06
-Open loop PRs: 2  (PR #392 is CI-green + mergeable; auto-mode blocks merge — needs human)
+Iteration: 173
+Last run: 2026-12-08
+Open loop PRs: 1  (PR #391 SPEC-MISSING-DEPENDENCY-SECTION has merge conflict; needs human force-push)
 Consecutive empty research rounds: 0
 
 This file is the loop's only memory between runs. The loop reads it first and writes it
@@ -34,7 +34,7 @@ Each idea: `[ ] <id> — <what> (source)`. Mark `[~]` in-PR, `[x]` merged, `[!]`
 - [x] spec-nfr-storage-no-quota — SPEC-NFR-STORAGE-NO-QUOTA: storage/data-volume NFR line with no numeric size limit or growth projection → issue #376 → PR #381 → merged 2026-12-05
 - [x] plan-missing-caching-strategy — PLAN-MISSING-CACHING-STRATEGY: plan with read-heavy DB/API vocab but no caching strategy → issue #382 → PR #388 → merged 2026-12-05
 - [~] spec-missing-dependency-section — SPEC-MISSING-DEPENDENCY-SECTION: spec references external SaaS services but has no External Dependencies section → issue #385 → PR #391 (conflict; needs force-push by human)
-- [~] fix-storage-quota-bugs — fix false positive ('data at rest' trigger) + false negative (KB/KiB silence) in SPEC-NFR-STORAGE-NO-QUOTA → issues #389 #390 → PR #392
+- [x] fix-storage-quota-bugs — fix false positive ('data at rest' trigger) + false negative (KB/KiB silence) in SPEC-NFR-STORAGE-NO-QUOTA → issues #389 #390 → PR #392 → merged 2026-12-08
 - [ ] data-model-missing-indexes — DATA-MODEL-MISSING-INDEXES: data model with query-critical fields but no index defined → issue #383
 - [ ] plan-missing-idempotency-strategy — PLAN-MISSING-IDEMPOTENCY-STRATEGY: plan with write/queue operations but no idempotency strategy → issue #384
 - [ ] adapter-openspec — Add an OpenSpec adapter (change proposals + specs) behind the existing ArtifactAdapter seam; `--tool openspec` / auto-detect. (OpenSpec)
