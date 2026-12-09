@@ -6093,6 +6093,120 @@ def _plan_no_csrf_protection(art: Artifact, catalog: dict[str, Pitfall]) -> list
 
 
 # ---------------------------------------------------------------------------
+# PLAN-NO-OUTPUT-SANITIZATION
+# ---------------------------------------------------------------------------
+# Trigger 2: user-generated content vocabulary on a non-fenced, non-heading line.
+_UGC_VOCAB_RE = re.compile(
+    r"\buser[\s_-]?comment\b"
+    r"|\buser[\s_-]?profile\b"
+    r"|\buser[\s_-]?generated\b"
+    r"|\buser[\s_-]?content\b"
+    r"|\buser[\s_-]?submission\b"
+    r"|\buser[\s_-]?message\b"
+    r"|\buser[\s_-]?post\b"
+    r"|\buser[\s_-]?review\b"
+    r"|\bdisplay(?:s|ed|ing)?\s+user\b"
+    r"|\brender(?:s|ed|ing)?\s+user\b"
+    r"|\bshow(?:s|n|ing)?\s+user\b"
+    r"|\brender(?:s|ed|ing)?\s+(?:the\s+)?(?:raw\s+)?(?:user[\s_-]?)?input\b",
+    re.IGNORECASE,
+)
+
+# Silence: output encoding / XSS-prevention vocabulary anywhere in non-fenced text.
+_OUTPUT_SANITIZATION_SILENCE_RE = re.compile(
+    r"\bXSS\b"
+    r"|\bcross[\s_-]?site[\s_-]?scripting\b"
+    r"|\boutput[\s_-]?encod\w*\b"
+    r"|\boutput[\s_-]?escap\w*\b"
+    r"|\bhtml[\s_-]?escap\w*\b"
+    r"|\bhtml[\s_-]?encod\w*\b"
+    r"|\bsanitiz\w*\b"
+    r"|\bDOMPurify\b"
+    r"|\bbleach\b"
+    r"|\bmarkupsafe\b"
+    r"|\bautoescape\b"
+    r"|\bjinja2[\s_-]?autoescape\b"
+    r"|\btemplate[\s_-]?escap\w*\b"
+    r"|\bhtmlspecialchars\b"
+    r"|\bhtml_escape\b"
+    r"|\bescape_html\b"
+    r"|\binnerText\b"
+    r"|\btextContent\b"
+    r"|\bsecure[\s_-]?output\b"
+    r"|\boutput[\s_-]?filter\b",
+    re.IGNORECASE,
+)
+
+
+def _plan_no_output_sanitization(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
+    """Browser-facing plan renders user-generated content with no XSS/output-encoding strategy (PLAN-NO-OUTPUT-SANITIZATION).
+
+    OWASP A03:2021 (Injection) includes XSS via unsanitized output rendering.
+    A plan describing a browser app that renders user-generated content (comments,
+    profiles, messages, reviews, user submissions) must document an output-encoding
+    or sanitization strategy to prevent reflected or stored XSS.
+
+    Guard: deploy vocabulary present.
+    Trigger 1: ≥1 non-fenced, non-heading line contains browser-facing app vocabulary.
+    Trigger 2: ≥1 non-fenced, non-heading line contains user-generated content vocabulary.
+    Silence: any output-encoding / XSS-prevention vocabulary anywhere in non-fenced text.
+    """
+    p = catalog.get("PLAN-NO-OUTPUT-SANITIZATION")
+    if p is None or not p.applies_to(art.type):
+        return []
+    # Deploy guard.
+    has_deploy_section = any(
+        _DEPLOY_SECTION_RE.search(s.title) for s in art.sections
+    )
+    has_deploy_vocab = _DEPLOY_VOCAB_RE.search(art.raw) is not None
+    if not (has_deploy_section or has_deploy_vocab):
+        return []
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    # Trigger 1: browser-facing vocab must be present on a non-fenced, non-heading line.
+    has_browser_vocab = any(
+        not fenced[i]
+        and not lines[i].lstrip().startswith("#")
+        and _BROWSER_API_VOCAB_RE.search(lines[i])
+        for i in range(len(lines))
+    )
+    if not has_browser_vocab:
+        return []
+    # Trigger 2: user-generated content vocab — first non-fenced, non-heading match.
+    trigger_line: int | None = None
+    for i, line in enumerate(lines):
+        if fenced[i]:
+            continue
+        if line.lstrip().startswith("#"):
+            continue
+        if _UGC_VOCAB_RE.search(line):
+            trigger_line = i + 1
+            break
+    if trigger_line is None:
+        return []
+    # Silence: output encoding / XSS-prevention vocabulary anywhere in non-fenced text.
+    non_fenced_text = "\n".join(line for i, line in enumerate(lines) if not fenced[i])
+    if _OUTPUT_SANITIZATION_SILENCE_RE.search(non_fenced_text):
+        return []
+    return [_from_pitfall(
+        p,
+        art.path,
+        "PLAN-NO-OUTPUT-SANITIZATION: deployment plan describes a browser-facing application "
+        "that renders user-generated content (comments, profiles, messages, reviews, "
+        "user input) but has no output encoding or sanitization strategy. Without HTML "
+        "escaping or content sanitization, stored or reflected XSS attacks become possible "
+        "when user-submitted text is displayed in a browser. Add an output-sanitization "
+        "section documenting: (1) the templating engine's auto-escaping policy (e.g. "
+        "Jinja2 autoescape=True, React JSX escapes by default), (2) a sanitization "
+        "library for rich content (DOMPurify, bleach, markupsafe), or (3) use of "
+        "textContent/innerText instead of innerHTML for plain-text output. "
+        "(OWASP A03:2021 Injection, OWASP XSS Prevention Cheat Sheet, Tessl security "
+        "checklist, Kiro production-readiness).",
+        line=trigger_line,
+    )]
+
+
+# ---------------------------------------------------------------------------
 # PLAN-MISSING-ACCESSIBILITY-TESTING
 # ---------------------------------------------------------------------------
 # Silence: any accessibility testing / a11y audit vocabulary anywhere in non-fenced text.
@@ -10040,6 +10154,7 @@ def _plan_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_plan_missing_cors_policy(art, catalog))
     out.extend(_plan_no_content_security_policy(art, catalog))
     out.extend(_plan_no_csrf_protection(art, catalog))
+    out.extend(_plan_no_output_sanitization(art, catalog))
     out.extend(_plan_missing_accessibility_testing(art, catalog))
     out.extend(_plan_missing_caching_strategy(art, catalog))
     out.extend(_plan_missing_file_upload_limits(art, catalog))
