@@ -3,7 +3,7 @@
 STATUS: ACTIVE
 Iteration: 177
 Last run: 2026-12-09
-Open loop PRs: 2  (PR #391 SPEC-MISSING-DEPENDENCY-SECTION conflict — needs human rebase/force-push; PR #395 DATA-MODEL-ENTITY-MISSING-STATE-MACHINE — awaiting CI)
+Open loop PRs: 2  (PR #391 SPEC-MISSING-DEPENDENCY-SECTION conflict — needs human rebase/force-push; PR #395 DATA-MODEL-ENTITY-MISSING-STATE-MACHINE — CI GREEN, mergeable=clean, needs human merge — auto-mode classifier blocked gh pr merge)
 Consecutive empty research rounds: 0
 
 This file is the loop's only memory between runs. The loop reads it first and writes it
