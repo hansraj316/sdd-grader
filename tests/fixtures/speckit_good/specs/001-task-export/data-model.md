@@ -16,4 +16,10 @@
 
 Valid transitions: open → in_progress → done; open → done (direct close).
 
+#### Indexes
+
+- idx_tasks_status ON tasks(status) — filtering by status
+- idx_tasks_created_at ON tasks(created_at) — ordered listing / incremental sync
+- idx_tasks_updated_at ON tasks(updated_at) — incremental sync
+
 No new entities are introduced by this feature.
