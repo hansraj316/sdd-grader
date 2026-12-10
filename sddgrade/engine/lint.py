@@ -11020,6 +11020,105 @@ def _data_model_missing_indexes(
     ]
 
 
+_DATA_MODEL_SENSITIVE_FIELD_RE = re.compile(
+    r"""
+    \b(?:
+        password | passwd | pwd
+        | hashed_password | password_hash | password_digest
+        | ssn | social_security | social_security_number
+        | dob | date_of_birth | birth_date
+        | credit_card | card_number | card_no
+        | cvv | cvc | cvv2 | csc
+        | national_id | passport_number | passport_no
+        | tax_id | tax_number | ein
+    )\b
+    """,
+    re.VERBOSE | re.IGNORECASE,
+)
+
+_DATA_MODEL_PROTECTION_VOCAB_RE = re.compile(
+    r"""
+    \b(?:
+        encrypt\w* | hash\w* | bcrypt | argon2? | pbkdf | scrypt
+        | sha-?256 | sha-?512 | hmac
+        | mask\w* | redact\w* | pseudonym | obfuscat\w*
+        | pii | gdpr | ccpa | sensitive | protected
+    )\b
+    | never\s+stored
+    | not\s+stored
+    """,
+    re.VERBOSE | re.IGNORECASE,
+)
+
+
+def _data_model_sensitive_field_no_protection(
+    art: Artifact, catalog: dict[str, Pitfall]
+) -> list[Finding]:
+    p = catalog.get("DATA-MODEL-SENSITIVE-FIELD-NO-PROTECTION")
+    if p is None or art.type != ArtifactType.DATA_MODEL:
+        return []
+
+    entities = _entities(art)
+    if not entities:
+        return []
+
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+
+    missing: list[str] = []
+    for entity_name in entities:
+        full_text = _entity_full_text(art, entity_name)
+        if _DATA_MODEL_PROTECTION_VOCAB_RE.search(full_text):
+            continue
+
+        entity_level = 0
+        in_entity = False
+        has_sensitive_field = False
+        for i, line in enumerate(lines):
+            sec_match = re.match(r"^(#{1,6})\s+(.*)", line)
+            if sec_match:
+                level = len(sec_match.group(1))
+                title = sec_match.group(2).strip()
+                if not in_entity:
+                    if title == entity_name and level >= 3:
+                        in_entity = True
+                        entity_level = level
+                else:
+                    if level <= entity_level:
+                        break
+                continue
+            if not in_entity:
+                continue
+            if fenced[i]:
+                continue
+            stripped = line.strip()
+            if not (stripped.startswith("|") and stripped.endswith("|")):
+                continue
+            if _DATA_MODEL_TABLE_SEPARATOR_RE.match(stripped):
+                continue
+            cells = [c.strip() for c in stripped.split("|")[1:-1]]
+            if cells and _DATA_MODEL_SENSITIVE_FIELD_RE.search(cells[0]):
+                has_sensitive_field = True
+                break
+
+        if has_sensitive_field:
+            missing.append(entity_name)
+
+    if not missing:
+        return []
+
+    examples = ", ".join(f"'{n}'" for n in missing[:3])
+    suffix = f" (and {len(missing) - 3} more)" if len(missing) > 3 else ""
+    return [
+        _from_pitfall(
+            p, art.path,
+            f"Data-model entity/entities have sensitive/credential fields "
+            f"(password/ssn/credit_card/dob/national_id) with no protection annotation "
+            f"(encrypt/hash/mask/PII): {examples}{suffix}.",
+        )
+    ]
+
+
 def _data_model_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out: list[Finding] = []
     out.extend(_data_model_entity_no_pk(art, catalog))
@@ -11033,6 +11132,7 @@ def _data_model_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Findi
     out.extend(_data_model_missing_field_types(art, catalog))
     out.extend(_data_model_entity_missing_state_machine(art, catalog))
     out.extend(_data_model_missing_indexes(art, catalog))
+    out.extend(_data_model_sensitive_field_no_protection(art, catalog))
     return out
 
 
