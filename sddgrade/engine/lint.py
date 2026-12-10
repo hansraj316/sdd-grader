@@ -10875,6 +10875,68 @@ def _data_model_missing_field_types(
     ]
 
 
+_DATA_MODEL_STATUS_COLUMN_RE = re.compile(
+    r"""
+    \b(?:
+        status | state | workflow_state | order_state | approval_status
+        | payment_status | request_status | task_status | job_status
+        | submission_state | review_state | booking_status | ticket_status
+        | shipment_status | delivery_status | account_status | user_status
+        | document_state | transaction_status | claim_status | case_status
+    )\b
+    """,
+    re.VERBOSE | re.IGNORECASE,
+)
+
+_DATA_MODEL_STATE_MACHINE_SILENCE_RE = re.compile(
+    r"""
+    \b(?:
+        FSM | finite[\s_-]state[\s_-]machine | state[\s_-]machine
+        | valid[\s_-]transitions? | allowed[\s_-]transitions? | can[\s_-]transition
+        | state[\s_-]diagram | status[\s_-]flow | status[\s_-]lifecycle
+        | order[\s_-]states | state[\s_-]chart | statechart
+        | transition[\s_-]table | transition[\s_-]rule
+        | enum[\s_-]values | allowed[\s_-]values | valid[\s_-]states
+        | state[\s_-]transition | transition[\s_-]from | transition[\s_-]to
+    )\b
+    """,
+    re.VERBOSE | re.IGNORECASE,
+)
+
+
+def _data_model_entity_missing_state_machine(
+    art: Artifact, catalog: dict[str, Pitfall]
+) -> list[Finding]:
+    p = catalog.get("DATA-MODEL-ENTITY-MISSING-STATE-MACHINE")
+    if not p or art.type != ArtifactType.DATA_MODEL:
+        return []
+
+    entities = _entities(art)
+    if not entities:
+        return []
+
+    missing: list[str] = []
+    for name in entities:
+        full_text = _entity_full_text(art, name)
+        if not _DATA_MODEL_STATUS_COLUMN_RE.search(full_text):
+            continue
+        if not _DATA_MODEL_STATE_MACHINE_SILENCE_RE.search(full_text):
+            missing.append(name)
+
+    if not missing:
+        return []
+
+    examples = ", ".join(f"'{n}'" for n in missing[:3])
+    suffix = f" (and {len(missing) - 3} more)" if len(missing) > 3 else ""
+    return [
+        _from_pitfall(
+            p, art.path,
+            f"Data-model entity/entities have a status/state column but no valid-transition "
+            f"or FSM documentation: {examples}{suffix}.",
+        )
+    ]
+
+
 def _data_model_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out: list[Finding] = []
     out.extend(_data_model_entity_no_pk(art, catalog))
@@ -10886,6 +10948,7 @@ def _data_model_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Findi
     out.extend(_data_model_enum_no_values(art, catalog))
     out.extend(_data_model_missing_unique_constraint(art, catalog))
     out.extend(_data_model_missing_field_types(art, catalog))
+    out.extend(_data_model_entity_missing_state_machine(art, catalog))
     return out
 
 
