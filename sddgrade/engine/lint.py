@@ -11039,8 +11039,8 @@ _DATA_MODEL_SENSITIVE_FIELD_RE = re.compile(
 _DATA_MODEL_PROTECTION_VOCAB_RE = re.compile(
     r"""
     \b(?:
-        encrypt\w* | hash\w* | bcrypt | argon2? | pbkdf | scrypt
-        | sha-?256 | sha-?512 | hmac
+        encrypt\w* | hash\w* | bcrypt | argon\w* | pbkdf\w* | scrypt
+        | sha-?256 | sha-?512 | hmac | tokeniz\w*
         | mask\w* | redact\w* | pseudonym | obfuscat\w*
         | pii | gdpr | ccpa | sensitive | protected
     )\b
@@ -11075,7 +11075,7 @@ def _data_model_sensitive_field_no_protection(
         in_entity = False
         has_sensitive_field = False
         for i, line in enumerate(lines):
-            sec_match = re.match(r"^(#{1,6})\s+(.*)", line)
+            sec_match = re.match(r"^(#{1,6})\s+(.*?)\s*#*\s*$", line)
             if sec_match:
                 level = len(sec_match.group(1))
                 title = sec_match.group(2).strip()
