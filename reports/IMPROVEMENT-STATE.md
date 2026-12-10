@@ -3,7 +3,7 @@
 STATUS: ACTIVE
 Iteration: 178
 Last run: 2026-12-10
-Open loop PRs: 2  (PR #391 SPEC-MISSING-DEPENDENCY-SECTION conflict — needs human rebase/force-push; PR #396 DATA-MODEL-MISSING-INDEXES — awaiting CI)
+Open loop PRs: 2  (PR #391 SPEC-MISSING-DEPENDENCY-SECTION conflict — needs human rebase/force-push; PR #396 DATA-MODEL-MISSING-INDEXES — CI GREEN, mergeable=clean, needs human merge — auto-mode classifier blocked gh pr merge)
 Consecutive empty research rounds: 0
 
 This file is the loop's only memory between runs. The loop reads it first and writes it
@@ -35,7 +35,7 @@ Each idea: `[ ] <id> — <what> (source)`. Mark `[~]` in-PR, `[x]` merged, `[!]`
 - [x] plan-missing-caching-strategy — PLAN-MISSING-CACHING-STRATEGY: plan with read-heavy DB/API vocab but no caching strategy → issue #382 → PR #388 → merged 2026-12-05
 - [~] spec-missing-dependency-section — SPEC-MISSING-DEPENDENCY-SECTION: spec references external SaaS services but has no External Dependencies section → issue #385 → PR #391 (conflict; needs force-push by human)
 - [x] fix-storage-quota-bugs — fix false positive ('data at rest' trigger) + false negative (KB/KiB silence) in SPEC-NFR-STORAGE-NO-QUOTA → issues #389 #390 → PR #392 → merged 2026-12-08
-- [~] data-model-missing-indexes — DATA-MODEL-MISSING-INDEXES: data model with query-critical fields but no index defined → issue #383 → PR #396 (awaiting CI)
+- [~] data-model-missing-indexes — DATA-MODEL-MISSING-INDEXES: data model with query-critical fields but no index defined → issue #383 → PR #396 (CI GREEN, mergeable=clean; needs human merge)
 - [x] plan-missing-idempotency-strategy — PLAN-MISSING-IDEMPOTENCY-STRATEGY: plan with write/queue operations but no idempotency strategy → issue #384 → PR #393 → merged 2026-12-08
 - [x] plan-no-output-sanitization — PLAN-NO-OUTPUT-SANITIZATION: browser-facing plan renders UGC with no XSS/output-encoding strategy → issue #386 → PR #394 → merged 2026-12-09
 - [~] data-model-entity-missing-state-machine — DATA-MODEL-ENTITY-MISSING-STATE-MACHINE: entity with status/state column but no FSM/valid-transition docs → issue #387 → PR #395 (awaiting CI)
