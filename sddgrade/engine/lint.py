@@ -9525,6 +9525,114 @@ def _spec_missing_i18n_strategy(art: Artifact, catalog: dict[str, Pitfall]) -> l
     return []
 
 
+# SPEC-MISSING-DEPENDENCY-SECTION: spec references external SaaS services in requirements
+# but has no External Dependencies / Third-Party section.
+# Sources: ISO/IEC/IEEE 29148:2018 §5.5.3.3 external interface requirements;
+# MAQA dependency completeness (every named external service must be documented);
+# Spec-Kit external-dependencies convention.
+_EXT_SVC_NAME_RE = re.compile(
+    r"""(?:
+        \bstripe\b
+        | \bsendgrid\b
+        | \btwilio\b
+        | \bfirebase\b
+        | \bauth0\b
+        | \bokta\b
+        | \bplaid\b
+        | \bbraintree\b
+        | \bpaypal\b
+        | \bmailgun\b
+        | \bpostmark\b
+        | \bsendbird\b
+        | \balgolia\b
+        | \bcloudinary\b
+        | \bpagerduty\b
+        | \bsentry\b
+        | \blaunchdarkly\b
+        | \bzendesk\b
+        | \bsalesforce\b
+        | \bhubspot\b
+        | \brecurly\b
+        | \bavalara\b
+        | \btaxjar\b
+        | \bchargify\b
+        | \bsupabase\b
+        | \btypesense\b
+        | \bmeilisearch\b
+        | \bmixpanel\b
+        | \bnew\s+relic\b
+        | \bnewrelic\b
+        | \bdatadog\b
+        | \bgoogle\s+analytics\b
+        | \bopenai\b
+        | \bfreshdesk\b
+    )""",
+    re.IGNORECASE | re.VERBOSE,
+)
+_EXT_DEP_SECTION_RE = re.compile(
+    r"""(?:
+        \bexternal\s+dependen(?:cy|cies)\b
+        | \bthird.party\s+(?:services?|dependen(?:cy|cies)|integrations?|vendors?|apis?)\b
+        | \bexternal\s+(?:services?|systems?|integrations?|vendors?|apis?)\b
+        | \bvendor\s+(?:dependen(?:cy|cies)|services?|integrations?)\b
+        | \bapi\s+dependen(?:cy|cies)\b
+        | \bservice\s+dependen(?:cy|cies)\b
+        | \bthird.party\s+libraries?\b
+        | \bexternal\s+libraries?\b
+    )""",
+    re.IGNORECASE | re.VERBOSE,
+)
+
+
+def _spec_missing_dependency_section(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
+    """Spec references external SaaS services but has no External Dependencies section.
+
+    Guard: spec + ≥2 non-fenced FR-/NFR- lines.
+    Trigger: any non-fenced non-heading line contains a known external service name.
+    Silence: any section heading matches external-dependency section vocabulary.
+    One aggregate finding at first trigger line.
+    Sources: ISO/IEC/IEEE 29148:2018 §5.5.3.3; MAQA dependency completeness;
+    Spec-Kit external-dependencies convention.
+    """
+    p = catalog.get("SPEC-MISSING-DEPENDENCY-SECTION")
+    if p is None or not p.applies_to(art.type):
+        return []
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    req_count = sum(
+        1 for i, ln in enumerate(lines)
+        if not fenced[i] and _REQ_ID_RE.search(ln)
+    )
+    if req_count < 2:
+        return []
+    # Silence: a section heading that names an external-dependency section.
+    for s in art.sections:
+        if _EXT_DEP_SECTION_RE.search(s.title):
+            return []
+    # Trigger: any non-fenced non-heading line with a known external service name.
+    for i, ln in enumerate(lines):
+        if fenced[i]:
+            continue
+        if ln.lstrip().startswith("#"):
+            continue
+        m = _EXT_SVC_NAME_RE.search(ln)
+        if m:
+            svc = m.group().strip()
+            return [
+                _from_pitfall(
+                    p,
+                    art.path,
+                    f"SPEC-MISSING-DEPENDENCY-SECTION: spec references external service "
+                    f"'{svc}' but has no External Dependencies / Third-Party section — "
+                    "add a section listing each external service with its SLA, "
+                    "authentication method, and fallback strategy "
+                    "(ISO/IEC/IEEE 29148:2018 §5.5.3.3; MAQA dependency completeness).",
+                    line=i + 1,
+                )
+            ]
+    return []
+
+
 # SPEC-QVSCRIBE-NOMINALIZATION: verbose nominalization instead of a direct verb.
 _NOMINALIZATION_RE = re.compile(
     r"""(?:
@@ -10077,6 +10185,7 @@ def _spec_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_spec_nfr_security_no_mechanism(art, catalog))
     out.extend(_spec_missing_error_codes(art, catalog))
     out.extend(_spec_missing_i18n_strategy(art, catalog))
+    out.extend(_spec_missing_dependency_section(art, catalog))
     out.extend(_spec_qvscribe_nominalization(art, catalog))
     out.extend(_spec_gherkin_given_active_action(art, catalog))
     out.extend(_spec_gherkin_then_multiple_assertions(art, catalog))
