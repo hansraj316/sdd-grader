@@ -9572,7 +9572,7 @@ _EXT_SVC_NAME_RE = re.compile(
 _EXT_DEP_SECTION_RE = re.compile(
     r"""(?:
         \bexternal\s+dependen(?:cy|cies)\b
-        | \bthird.party\s+(?:services?|dependen(?:cy|cies)|integrations?|vendors?|api)\b
+        | \bthird.party\s+(?:services?|dependen(?:cy|cies)|integrations?|vendors?|apis?)\b
         | \bexternal\s+(?:services?|systems?|integrations?|vendors?|apis?)\b
         | \bvendor\s+(?:dependen(?:cy|cies)|services?|integrations?)\b
         | \bapi\s+dependen(?:cy|cies)\b

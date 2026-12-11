@@ -202,3 +202,16 @@ def test_silent_with_vendor_dependencies_section():
         Twilio provides SMS; SLA 99.95%; fallback: direct carrier API.
     """)
     assert PITFALL not in _ids(art)
+
+
+def test_silent_with_third_party_apis_plural_section():
+    """Plural 'Third-Party APIs' heading must silence the check (Codex P2 regression)."""
+    art = _spec("""
+        ## Requirements
+        FR-001: The system shall process payments via Stripe.
+        FR-002: The system shall authenticate users.
+        NFR-001: The system shall respond within 200ms.
+        ## Third-Party APIs
+        - Stripe Payments API: SLA 99.99%; API key auth; fallback: Braintree.
+    """)
+    assert PITFALL not in _ids(art)
