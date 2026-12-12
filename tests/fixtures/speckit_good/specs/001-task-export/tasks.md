@@ -36,6 +36,10 @@ Single project: source in `src/export/`, tests in `tests/export/`.
 
 - [ ] T008 [US2] Add status filter to the export query in src/export/query.py
 
+## Phase 5: Release
+
+- [ ] T009 [US1] Deploy the export feature to staging and run smoke tests (1 sp)
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
