@@ -254,3 +254,33 @@ def test_silent_task_with_deployment_noun():
     """)
     findings = _tasks_missing_deployment_task(art, CATALOG)
     assert PITFALL not in ids(findings)
+
+
+def test_silent_task_with_deploying():
+    """A T## task with 'deploying' (gerund form) silences the check."""
+    art = _tasks("""
+        ## Tasks
+
+        - [ ] T01 [US1] Implement login endpoint
+        - [ ] T02 [US1] Add password hashing
+        - [ ] T03 [US2] Create profile page
+        - [ ] T04 [US2] Add database migrations
+        - [ ] T05 [US1] Finish deploying the feature to production
+    """)
+    findings = _tasks_missing_deployment_task(art, CATALOG)
+    assert PITFALL not in ids(findings)
+
+
+def test_silent_task_with_roll_out_spaced():
+    """A T## task with 'roll out' (space-separated) silences the check."""
+    art = _tasks("""
+        ## Tasks
+
+        - [ ] T01 [US1] Implement login endpoint
+        - [ ] T02 [US1] Add password hashing
+        - [ ] T03 [US2] Create profile page
+        - [ ] T04 [US2] Add database migrations
+        - [ ] T05 [US3] Roll out the feature to production
+    """)
+    findings = _tasks_missing_deployment_task(art, CATALOG)
+    assert PITFALL not in ids(findings)

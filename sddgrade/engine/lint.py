@@ -8096,9 +8096,9 @@ def _tasks_missing_testing_task(art: Artifact, catalog: dict[str, Pitfall]) -> l
 
 
 _TASKS_DEPLOY_VOCAB_RE = re.compile(
-    r"\b(?:deploy(?:ment)?s?|release|publish(?:ing)?|go-live|go_live|rollout|roll-out"
-    r"|cut.?over|ship(?:ping)?|deliver(?:ing|y)?|launch(?:ing)?|promote"
-    r"|production\s+push)\b",
+    r"\b(?:deploy(?:ing|ment)?s?|release|publish(?:ing)?|go-live|go_live"
+    r"|roll[\s-]?out|cut.?over|ship(?:ping)?|deliver(?:ing|y)?|launch(?:ing)?"
+    r"|promote|production\s+push)\b",
     re.IGNORECASE,
 )
 
