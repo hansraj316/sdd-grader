@@ -8727,6 +8727,76 @@ def _spec_nfr_availability_unmeasured(
     return []
 
 
+# SPEC-NFR-AVAILABILITY-SECTION-MISSING: spec with ≥3 NFR-\d+ lines but no
+# availability/uptime/SLA vocabulary anywhere in the document.
+# Sources: ISO/IEC 25010:2023 §4.2 (Availability); ISO 29148 §5.2.4;
+#          Canon Volere §17; Kiro production-readiness gate.
+_NFR_ONLY_ID_RE = re.compile(r"\bNFR-\d+\b", re.IGNORECASE)
+_AVAIL_SECTION_VOCAB_RE = re.compile(
+    r"(?:"
+    r"\buptime\b"
+    r"|\bavailability\b"
+    r"|\bavailable\b"
+    r"|24[/x]7"
+    r"|\b99\.\d+\s*%"
+    r"|\bfour[\s-]nines\b"
+    r"|\bfive[\s-]nines\b"
+    r"|\bthree[\s-]nines\b"
+    r"|\bSLA\b"
+    r"|\bservice[\s-]level\b"
+    r"|\bdowntime\b"
+    r"|\bMTTR\b"
+    r"|\bMTBF\b"
+    r"|\bhigh[\s-]?availability\b"
+    r"|\bhighly[\s-]?available\b"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def _spec_nfr_availability_section_missing(
+    art: Artifact, catalog: dict[str, Pitfall]
+) -> list[Finding]:
+    """Spec with ≥3 NFR lines but no availability/uptime/SLA vocabulary (SPEC-NFR-AVAILABILITY-SECTION-MISSING).
+
+    ISO/IEC 25010:2023 §4.2 and Canon Volere §17 require an explicit availability
+    NFR in service-oriented specs. Guard: ≥3 non-fenced NFR-\\d+ lines. Fires when
+    no line in the document mentions availability vocabulary. Spec-only.
+    Distinct from SPEC-NFR-AVAILABILITY-UNMEASURED (fires when availability IS
+    mentioned but without a numeric SLA).
+    """
+    p = catalog.get("SPEC-NFR-AVAILABILITY-SECTION-MISSING")
+    if p is None or not p.applies_to(art.type):
+        return []
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    nfr_count = sum(
+        1 for i, ln in enumerate(lines)
+        if not fenced[i] and _NFR_ONLY_ID_RE.search(ln)
+    )
+    if nfr_count < 3:
+        return []
+    # Silence if any non-fenced line mentions availability vocabulary.
+    for i, (line, in_fence) in enumerate(zip(lines, fenced)):
+        if in_fence:
+            continue
+        if _AVAIL_SECTION_VOCAB_RE.search(line):
+            return []
+    return [
+        _from_pitfall(
+            p,
+            art.path,
+            "SPEC-NFR-AVAILABILITY-SECTION-MISSING: spec has 3+ NFR requirements "
+            "but no availability, uptime, SLA, or downtime vocabulary — the system "
+            "has no defined acceptance criterion for service continuity "
+            "(ISO/IEC 25010:2023 §4.2; Canon Volere §17; Kiro production-readiness). "
+            "Add an NFR stating the uptime percentage or MTTR target, e.g. "
+            "'NFR-NNN: The service shall achieve 99.9% uptime per calendar month.'",
+            line=1,
+        )
+    ]
+
+
 # SPEC-NFR-RECOVERABILITY-NO-RTO: normative NFR line asserts disaster-recovery,
 # fault-tolerance, or failover without a measurable RTO or RPO target.
 # Sources: ISO 25010 §4.2.3.1 Recoverability; Canon Volere Scale/Meter/Must;
@@ -10173,6 +10243,7 @@ def _spec_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_spec_reference_unresolved(art, catalog))
     out.extend(_spec_qvscribe_indirect_reference(art, catalog))
     out.extend(_spec_nfr_availability_unmeasured(art, catalog))
+    out.extend(_spec_nfr_availability_section_missing(art, catalog))
     out.extend(_spec_nfr_recoverability_no_rto(art, catalog))
     out.extend(_spec_fr_compound(art, catalog))
     out.extend(_spec_ui_missing_accessibility(art, catalog))
