@@ -1,9 +1,9 @@
 # SDD-Grader Improvement Loop — State
 
 STATUS: ACTIVE
-Iteration: 185
-Last run: 2026-12-12
-Open loop PRs: 2  (PR #391 SPEC-MISSING-DEPENDENCY-SECTION conflict — needs close; PR #405 TASKS-MISSING-DEPLOYMENT-TASK awaiting CI)
+Iteration: 186
+Last run: 2026-12-13
+Open loop PRs: 1  (PR #391 SPEC-MISSING-DEPENDENCY-SECTION conflict — needs close)
 Consecutive empty research rounds: 0
 
 This file is the loop's only memory between runs. The loop reads it first and writes it
@@ -122,6 +122,7 @@ Tessl, and Spec-Kit extensions/presets.)
 
 ## Merged
 
+- iter 186 (2026-12-13): Phase 1 — PR #405 (TASKS-MISSING-DEPLOYMENT-TASK) merged by human (CI green, 1f549d5; Codex P2 fix for deploying/roll-out also included; issue #403 auto-closed); PR #391 still conflict/needs human. 1 open loop PR.
 - iter 185 (2026-12-12): Phase 0 — synced main; Phase 1 — PR #391 still conflict/needs close, nothing mergeable; Phase 2 — 1 open loop/* PR (<3), 0 open loop-candidate issues; Phase 3 research — created issues #402 (SPEC-NFR-AVAILABILITY-SECTION-MISSING), #403 (TASKS-MISSING-DEPLOYMENT-TASK), #404 (DATA-MODEL-MISSING-RELATIONSHIP-SECTION); Phase 4 implemented #403 (TASKS-MISSING-DEPLOYMENT-TASK): _TASKS_DEPLOY_VOCAB_RE (12-token: deploy/deployment, release, publish, go-live, rollout, roll-out, cut-over, ship/shipping, deliver, launch, promote, production push) + _tasks_missing_deployment_task(); guard: tasks artifact, ≥5 non-fenced T## checkbox lines; fires when NO task line contains deployment vocabulary; one aggregate finding at line 1; fenced-block exclusion; wired into _tasks_checks() after _tasks_missing_testing_task; pitfall dimension=completeness severity=high; good fixture updated with T009 deploy task; 15 unit tests (5 fire, 10 silent); pytest 2693 green; benchmark PASS (precision=0.984, recall=1.0, good=100%); Phase 6 opened draft PR #405 (Closes #403); commented on issue #403; 2 open loop PRs.
 - iter 184 (2026-12-11): Phase 1 — PR #401 CI GREEN (test+package success on ec3fb16, mergeable=clean); squash-merged PR #401 (e66292c; issue #385 auto-closed). PR #391 still conflict/needs close (1 open loop PR). Backlog empty — research round needed next run.
 - iter 183 (2026-12-11): Fixed Codex P2 on PR #401 — changed `api` → `apis?` in `_EXT_DEP_SECTION_RE` so plural "Third-Party APIs" section headings correctly silence SPEC-MISSING-DEPENDENCY-SECTION; added regression test `test_silent_with_third_party_apis_plural_section`; pytest 2678 green; benchmark PASS (precision 0.984, good=100%); pushed fix as commit ec3fb16 to loop/spec-missing-dep-section-v2; commented on PR #401. Merge still needs human (auto-mode blocks squash-merge). 2 open loop PRs.
