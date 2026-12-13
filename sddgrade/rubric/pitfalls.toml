@@ -1968,6 +1968,17 @@ detect = "Guard: tasks artifact only; minimum 5 non-fenced T## checkbox task lin
 fix = "Add at least one explicit testing task to the work breakdown: prefix it with a T## ID and tag it to the relevant user story. Examples: '- [ ] T05 [US1] Write unit tests for the authentication service (Jest/pytest, 80% branch coverage).' | '- [ ] T09 [US3] Add integration tests for the payment webhook flow.' | '- [ ] T12 [US4] Verify the data-migration script against a production snapshot.' Each user story section should have at minimum one test task before its implementation tasks (see also TASKS-TESTS-NOT-FIRST). Reference: INVEST Demonstrable; Spec-Kit constitutional requirement; TDD Red-Green-Refactor cycle; Kiro production-readiness checklist."
 
 [[pitfall]]
+id = "TASKS-MISSING-DEPLOYMENT-TASK"
+name = "Task list with no deployment or release task"
+dimension = "completeness"
+artifacts = ["tasks"]
+severity = "high"
+method = "lint"
+why = "Kiro's production-readiness gate requires at least one deployment or release task in any work breakdown structure for a feature heading to production. INVEST's Deliverable criterion implies that every story must include the step that delivers value — shipping code without a deploy task leaves the last mile unplanned. ISO/IEC/IEEE 29148:2018 §5.2.5 (completeness) requires that a requirements implementation plan cover all phases from development through delivery. A task list that tracks implementation and testing but omits deployment silently assumes that release happens automatically, leaving no owner for environment promotion, go/no-go approval, rollback procedures, or post-deploy smoke tests. This is distinct from TASKS-MISSING-TESTING-TASK (which flags absence of test tasks) and PLAN-MISSING-ROLLBACK (which flags absence of a rollback strategy in plan.md)."
+detect = "Guard: tasks artifact only; minimum 5 non-fenced T## checkbox task lines. Scan each T## task line for _TASKS_DEPLOY_VOCAB_RE (vocabulary: deploy(?:ment)?s?, release, publish(?:ing)?, go-live, go_live, rollout, roll-out, cut.?over, ship(?:ping)?, deliver(?:ing|y)?, launch(?:ing)?, promote, production push). If NO T## task line matches, emit one aggregate finding at line 1. Fenced-block lines excluded."
+fix = "Add at least one explicit deployment or release task to the work breakdown. Examples: '- [ ] T10 [US1] Deploy the feature branch to staging via CI/CD pipeline and run smoke tests.' | '- [ ] T11 [US2] Promote the staging release to production after sign-off.' | '- [ ] T12 [US3] Ship the new API version and update the consumer documentation.' Tag the task to the relevant user story. Reference: Kiro production-readiness gate; INVEST Deliverable; ISO 29148 §5.2.5 completeness."
+
+[[pitfall]]
 id = "SPEC-NFR-MAINTAINABILITY-NO-METRIC"
 name = "Maintainability NFR with no measurable metric"
 dimension = "completeness"
