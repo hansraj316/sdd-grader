@@ -11335,6 +11335,50 @@ def _data_model_sensitive_field_no_protection(
     ]
 
 
+_DATA_MODEL_RELATIONSHIP_SECTION_RE = re.compile(
+    r"""
+    (?:
+        relationships?                      # Relationships / Relationship
+        | associations?                     # Associations / Association
+        | entity[\s\-]?relationships?       # Entity-Relationship / Entity Relationship
+        | ER\s+diagram s?                   # ER diagram
+        | relational\s+model                # Relational Model
+        | entity\s+relations?               # Entity Relations
+        | data\s+relations?                 # Data Relations
+    )
+    """,
+    re.VERBOSE | re.IGNORECASE,
+)
+
+
+def _data_model_missing_relationship_section(
+    art: Artifact, catalog: dict[str, Pitfall]
+) -> list[Finding]:
+    p = catalog.get("DATA-MODEL-MISSING-RELATIONSHIP-SECTION")
+    if p is None or art.type != ArtifactType.DATA_MODEL:
+        return []
+
+    entities = _entities(art)
+    if len(entities) < 3:
+        return []
+
+    for s in art.sections:
+        if _DATA_MODEL_RELATIONSHIP_SECTION_RE.search(s.title):
+            return []
+
+    return [
+        _from_pitfall(
+            p,
+            art.path,
+            "DATA-MODEL-MISSING-RELATIONSHIP-SECTION: data model has 3+ entities but no "
+            "section describing entity relationships (ER diagram, Relationships, "
+            "Relational Model); add a Relationships section to document FK semantics, "
+            "cardinality, and join paths (ISO 29148 §5.2.3, Chen ER notation, Crow's Foot).",
+            line=1,
+        )
+    ]
+
+
 def _data_model_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out: list[Finding] = []
     out.extend(_data_model_entity_no_pk(art, catalog))
@@ -11349,6 +11393,7 @@ def _data_model_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Findi
     out.extend(_data_model_entity_missing_state_machine(art, catalog))
     out.extend(_data_model_missing_indexes(art, catalog))
     out.extend(_data_model_sensitive_field_no_protection(art, catalog))
+    out.extend(_data_model_missing_relationship_section(art, catalog))
     return out
 
 

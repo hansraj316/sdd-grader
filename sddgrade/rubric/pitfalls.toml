@@ -2166,6 +2166,17 @@ detect = "Guard: data-model artifact with ≥1 entity (level-3+ heading). Per en
 fix = "For each flagged entity, add a protection annotation next to or below each sensitive field. Examples: '| password | VARCHAR | bcrypt hash (cost=12); raw value never stored |', '| ssn | CHAR(9) | encrypted at rest with AES-256-GCM; masked in logs |', '| credit_card | VARCHAR | PCI-DSS scope: stored as tokenized value only |'. Use a Notes column in the attribute table or an inline 'Security' subsection. Reference: GDPR Article 25 (data protection by design); CCPA §1798.100; NIST SP 800-122; OWASP Testing Guide v4.3 (OTG-CRYPST-001)."
 
 [[pitfall]]
+id = "DATA-MODEL-MISSING-RELATIONSHIP-SECTION"
+name = "Data model with 3+ entities but no relationship section"
+dimension = "completeness"
+artifacts = ["data_model"]
+severity = "high"
+method = "lint"
+why = "ISO/IEC/IEEE 29148:2018 §5.2.3 requires data requirements to include entity relationships. Entity-Relationship modeling norms (Chen notation, Crow's Foot) require an explicit relationship section documenting FK semantics, cardinality, and join paths. Canon Volere data view requires cardinality and relationships to be documented. A data model with 3+ entities but no relationship section leaves foreign-key semantics, cascade rules, and join paths undefined — implementers must infer relationships from column names, leading to silent divergence between the spec and the implementation. This check is distinct from DATA-MODEL-NO-CARDINALITY (which checks individual relationship annotations on FK lines) and DATA-MODEL-NO-FK-CONSTRAINT (which checks ON DELETE/CASCADE semantics): this check fires when the cross-entity relationship map is absent entirely."
+detect = "Guard: data-model artifact, ≥3 entities (level-3+ headings that are not structural subsections). Silence: any section heading in the document matches relationship vocabulary: relationships?, associations?, entity.?relationships?, ER diagram, relational model, entity relations, data relations. One aggregate finding at line 1."
+fix = "Add a 'Relationships' section to the data model (level-2 or level-1 heading). Document how each entity relates to others: cardinality (1:1, 1:N, N:M), FK references, and cascade behaviour. Example:\n## Relationships\n- User 1:N Order — a user may have many orders; order.user_id FK references users(id) ON DELETE RESTRICT\n- Order 1:N OrderItem — an order contains one or more items; order_item.order_id FK references orders(id) ON DELETE CASCADE\n- Product 1:N OrderItem — a product may appear in many order items\nReference: ISO 29148 §5.2.3; Chen ER notation; Crow's Foot; Canon Volere data view."
+
+[[pitfall]]
 id = "SPEC-NFR-AVAILABILITY-SECTION-MISSING"
 name = "Spec with 3+ NFR lines but no availability/uptime/SLA vocabulary"
 dimension = "completeness"
