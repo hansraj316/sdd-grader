@@ -11379,6 +11379,62 @@ def _data_model_missing_relationship_section(
     ]
 
 
+_AUDIT_TABLE_NAME_RE = re.compile(
+    r"""(?:
+        \baudit[_\s]?log\b
+        | \baudit[_\s]?event\b
+        | \baudit[_\s]?trail\b
+        | \bchange[_\s]?log\b
+        | \bchange[_\s]?history\b
+        | \bactivity[_\s]?log\b
+        | \bevent[_\s]?log\b
+        | \bmutation[_\s]?log\b
+        | \bhistory[_\s]?log\b
+        | \baudit[_\s]?record\b
+        | \bchange[_\s]?event\b
+        | \baudit\b
+    )""",
+    re.IGNORECASE | re.VERBOSE,
+)
+
+
+def _data_model_missing_audit_table(
+    art: Artifact, catalog: dict[str, Pitfall]
+) -> list[Finding]:
+    """Data model with 3+ entities but no dedicated audit/changelog entity.
+
+    Guard: data-model artifact, ≥3 entities (level-3+ headings, non-structural).
+    Trigger: no entity name contains audit-log/changelog/activity-log vocabulary.
+    One aggregate finding at line 1.
+    Sources: GDPR Art.30; SOC 2 CC7.2; ISO 27001 A.12.4.3; CQRS event-sourcing.
+    """
+    p = catalog.get("DATA-MODEL-MISSING-AUDIT-TABLE")
+    if p is None or art.type != ArtifactType.DATA_MODEL:
+        return []
+
+    entities = _entities(art)
+    if len(entities) < 3:
+        return []
+
+    for name in entities:
+        if _AUDIT_TABLE_NAME_RE.search(name):
+            return []
+
+    return [
+        _from_pitfall(
+            p,
+            art.path,
+            "DATA-MODEL-MISSING-AUDIT-TABLE: data model has 3+ entities but no dedicated "
+            "audit/changelog entity (AuditLog, ChangeLog, ActivityLog, EventLog). "
+            "Per-row timestamps don't capture who changed what or previous values — "
+            "add an AuditLog entity with entity_type, entity_id, action, actor_id, "
+            "old_value, new_value, created_at "
+            "(GDPR Art.30; SOC 2 CC7.2; ISO 27001 A.12.4.3).",
+            line=1,
+        )
+    ]
+
+
 def _data_model_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out: list[Finding] = []
     out.extend(_data_model_entity_no_pk(art, catalog))
@@ -11394,6 +11450,7 @@ def _data_model_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Findi
     out.extend(_data_model_missing_indexes(art, catalog))
     out.extend(_data_model_sensitive_field_no_protection(art, catalog))
     out.extend(_data_model_missing_relationship_section(art, catalog))
+    out.extend(_data_model_missing_audit_table(art, catalog))
     return out
 
 
