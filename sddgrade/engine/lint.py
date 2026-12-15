@@ -8832,6 +8832,94 @@ def _spec_nfr_availability_section_missing(
     ]
 
 
+# SPEC-NFR-COMPLIANCE-NO-STANDARD: normative requirement asserts compliance without
+# naming a specific standard.
+# Sources: IBM RQA verifiability; ISO/IEC/IEEE 29148:2018 §5.2.5(c); QVscribe precision.
+_NFR_COMPLIANCE_TRIGGER_RE = re.compile(
+    r"\b(?:compliant|compliance|complies|comply|conform(?:s|ance)?|regulatory)\b",
+    re.IGNORECASE,
+)
+_NFR_COMPLIANCE_STANDARD_RE = re.compile(
+    r"(?:"
+    r"\bPCI[\s-]?DSS\b"
+    r"|\bHIPAA\b"
+    r"|\bSOC\s*[12]\b"
+    r"|\bISO\s*\d{4,5}\b"
+    r"|\bGDPR\b"
+    r"|\bCCPA\b"
+    r"|\bWCAG\b"
+    r"|\bFedRAMP\b"
+    r"|\bNIST\b"
+    r"|\bFIPS\b"
+    r"|\bFERPA\b"
+    r"|\bCOPPA\b"
+    r"|\bADA\b"
+    r"|\bSection\s*508\b"
+    r"|\bDORA\b"
+    r"|\bNIS2\b"
+    r"|\bCSA\b"
+    r"|\bCIS\s*Controls\b"
+    r"|\bSOX\b"
+    r"|\bGLBA\b"
+    r"|\bOWASP\b"
+    r"|\bRFC\s*\d+"
+    r"|\bIEEE\s*\d+"
+    r"|\bPCI\b"
+    r"|\bPIPEDA\b"
+    r"|\bAPP\b"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def _spec_nfr_compliance_no_standard(
+    art: Artifact, catalog: dict[str, Pitfall]
+) -> list[Finding]:
+    """NFR compliance claim without naming a specific standard (SPEC-NFR-COMPLIANCE-NO-STANDARD).
+
+    IBM RQA verifiability and ISO/IEC/IEEE 29148:2018 §5.2.5(c): a compliance
+    requirement without a named standard cannot be verified.
+    Guard: spec artifact, ≥2 non-fenced FR-/NFR- lines.
+    """
+    p = catalog.get("SPEC-NFR-COMPLIANCE-NO-STANDARD")
+    if p is None or not p.applies_to(art.type):
+        return []
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    fr_nfr_count = sum(
+        1 for i, ln in enumerate(lines)
+        if not fenced[i] and _STRICT_REQ_ID_LINE_RE.search(ln)
+    )
+    if fr_nfr_count < 2:
+        return []
+    req_mask = _requirement_mask(art, lines)
+    first_line: int | None = None
+    count = 0
+    for i, line in enumerate(lines):
+        if fenced[i] or not req_mask[i]:
+            continue
+        if not _NFR_COMPLIANCE_TRIGGER_RE.search(line):
+            continue
+        if _NFR_COMPLIANCE_STANDARD_RE.search(line):
+            continue
+        count += 1
+        if first_line is None:
+            first_line = i + 1
+    if count == 0:
+        return []
+    return [
+        _from_pitfall(
+            p,
+            art.path,
+            f"SPEC-NFR-COMPLIANCE-NO-STANDARD: {count} requirement line(s) assert compliance "
+            "without naming a specific standard; a compliance requirement is not verifiable "
+            "without knowing what standard must be met "
+            "(IBM RQA verifiability; ISO/IEC/IEEE 29148:2018 §5.2.5(c)).",
+            line=first_line,
+        )
+    ]
+
+
 # SPEC-NFR-RECOVERABILITY-NO-RTO: normative NFR line asserts disaster-recovery,
 # fault-tolerance, or failover without a measurable RTO or RPO target.
 # Sources: ISO 25010 §4.2.3.1 Recoverability; Canon Volere Scale/Meter/Must;
@@ -10292,6 +10380,7 @@ def _spec_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_spec_missing_error_codes(art, catalog))
     out.extend(_spec_missing_i18n_strategy(art, catalog))
     out.extend(_spec_missing_dependency_section(art, catalog))
+    out.extend(_spec_nfr_compliance_no_standard(art, catalog))
     out.extend(_spec_qvscribe_nominalization(art, catalog))
     out.extend(_spec_gherkin_given_active_action(art, catalog))
     out.extend(_spec_gherkin_then_multiple_assertions(art, catalog))
