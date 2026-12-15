@@ -2177,6 +2177,17 @@ detect = "Guard: data-model artifact, ≥3 entities (level-3+ headings that are 
 fix = "Add a 'Relationships' section to the data model (level-2 or level-1 heading). Document how each entity relates to others: cardinality (1:1, 1:N, N:M), FK references, and cascade behaviour. Example:\n## Relationships\n- User 1:N Order — a user may have many orders; order.user_id FK references users(id) ON DELETE RESTRICT\n- Order 1:N OrderItem — an order contains one or more items; order_item.order_id FK references orders(id) ON DELETE CASCADE\n- Product 1:N OrderItem — a product may appear in many order items\nReference: ISO 29148 §5.2.3; Chen ER notation; Crow's Foot; Canon Volere data view."
 
 [[pitfall]]
+id = "DATA-MODEL-MISSING-AUDIT-TABLE"
+name = "Data model with 3+ entities but no dedicated audit/changelog entity"
+dimension = "completeness"
+artifacts = ["data_model"]
+severity = "high"
+method = "lint"
+why = "GDPR Art. 30 requires records of processing activities; SOC 2 CC7.2 requires a durable, immutable audit trail; ISO 27001 A.12.4.3 mandates system activity logging. Per-row timestamps (created_at/updated_at) are not a substitute — they capture when a row was last written but not who changed it, what value it had before, or what triggered the change. A dedicated audit/change-log entity (AuditLog, ChangeLog, ActivityLog, EventLog, AuditTrail, HistoryLog) is the standard pattern for providing an immutable record of mutations to business entities. This check is distinct from DATA-MODEL-ENTITY-NO-TIMESTAMPS: timestamps confirm when rows were written; a separate audit entity records who changed what, the previous value, and the action type."
+detect = "Guard: data-model artifact, ≥3 entities (level-3+ headings, excluding structural subsections). Trigger: no entity name contains audit log/event/trail, change log/history, activity log, event log, mutation log, history log (case-insensitive, word-boundary). One aggregate finding at line 1."
+fix = "Add a dedicated audit entity to the data model. Example:\n### AuditLog\n| Column | Type | Constraints |\n|--------|------|-------------|\n| id | UUID | PK |\n| entity_type | VARCHAR | NOT NULL |\n| entity_id | UUID | NOT NULL, indexed |\n| action | ENUM(INSERT, UPDATE, DELETE) | NOT NULL |\n| actor_id | UUID | FK → users(id) |\n| old_value | JSONB | nullable |\n| new_value | JSONB | nullable |\n| created_at | TIMESTAMP | NOT NULL, DEFAULT NOW() |\n\nReference: GDPR Art.30; SOC 2 CC7.2; ISO 27001 A.12.4.3; CQRS event-sourcing pattern."
+
+[[pitfall]]
 id = "SPEC-NFR-AVAILABILITY-SECTION-MISSING"
 name = "Spec with 3+ NFR lines but no availability/uptime/SLA vocabulary"
 dimension = "completeness"
