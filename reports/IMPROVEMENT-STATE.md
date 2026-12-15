@@ -1,9 +1,9 @@
 # SDD-Grader Improvement Loop — State
 
 STATUS: ACTIVE
-Iteration: 192
+Iteration: 193
 Last run: 2026-12-15
-Open loop PRs: 0
+Open loop PRs: 1  (PR #412 SPEC-NFR-COMPLIANCE-NO-STANDARD awaiting CI)
 Consecutive empty research rounds: 0
 
 This file is the loop's only memory between runs. The loop reads it first and writes it
@@ -122,6 +122,7 @@ Tessl, and Spec-Kit extensions/presets.)
 
 ## Merged
 
+- iter 193 (2026-12-15): Phase 0 — synced main (65257ff); Phase 1 — PR #391 closed (stale conflict); no other loop/* PRs to merge; Phase 2 — 3 open loop-candidate issues (#408, #409, #410); Phase 4 implemented #409 (SPEC-NFR-COMPLIANCE-NO-STANDARD): _NFR_COMPLIANCE_TRIGGER_RE + _NFR_COMPLIANCE_STANDARD_RE (25-alternative standard names) + _spec_nfr_compliance_no_standard(); guard: spec, ≥2 non-fenced FR-/NFR- lines; per-line check via _requirement_mask(); one aggregate finding; pitfall dimension=clarity severity=medium; sources: IBM RQA verifiability; ISO/IEC/IEEE 29148:2018 §5.2.5(c); QVscribe; 16 unit tests (5 fire, 11 silent); pytest 2741 green; benchmark PASS; Phase 6 opened draft PR #412 (Closes #409); 1 open loop PR.
 - iter 192 (2026-12-15): Phase 1 — PR #411 (DATA-MODEL-MISSING-AUDIT-TABLE) CI all-green (test+package success, mergeable=clean); squash-merged PR #411 (issue #408 auto-closed); 0 open loop PRs.
 - iter 191 (2026-12-15): Phase 0 — synced main; Phase 1 — 0 open loop/* PRs, nothing to merge; Phase 2 — 2 open loop-candidate issues (#408 DATA-MODEL-MISSING-AUDIT-TABLE, #409, #410); Phase 4 implemented #408 (DATA-MODEL-MISSING-AUDIT-TABLE): _AUDIT_TABLE_NAME_RE (11-pattern: audit_log/event/trail, change_log/history, activity_log, event_log, mutation_log, history_log, audit_record, change_event, audit) + _data_model_missing_audit_table(); guard: data-model, ≥3 non-structural entities via _entities(); fires when NO entity name matches audit vocabulary; one aggregate finding at line 1; wired into _data_model_checks() after _data_model_missing_relationship_section; pitfall dimension=completeness severity=high; sources: GDPR Art.30, SOC 2 CC7.2, ISO 27001 A.12.4.3, CQRS event-sourcing; 14 unit tests (5 fire, 9 silent); pytest 2739 green; benchmark PASS (precision=0.984, mean_recall=1.0); Phase 6 opened draft PR #411 (Closes #408); commented on issue #408; 1 open loop PR.
 - iter 189 (2026-12-14): Phase 0 — synced main (8535a80, included PR #406 squash-merge); Phase 1 — PR #407 (DATA-MODEL-MISSING-RELATIONSHIP-SECTION) CI all-green (test+package success, mergeable=clean); marked PR #407 ready-for-review; squash-merged PR #407 (issue #404 auto-closed); PR #391 still draft/conflict, left for human; Phase 2 — 1 open loop/* PR (<3), 0 open loop-candidate issues; backlog empty → research round needed next run; 1 open loop PR.
