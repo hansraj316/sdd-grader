@@ -3,7 +3,7 @@
 STATUS: ACTIVE
 Iteration: 194
 Last run: 2026-12-16
-Open loop PRs: 2  (PR #412 SPEC-NFR-COMPLIANCE-NO-STANDARD — merge conflict; PR #413 PLAN-MISSING-PENETRATION-TEST awaiting CI)
+Open loop PRs: 2  (PR #412 SPEC-NFR-COMPLIANCE-NO-STANDARD — merge conflict; PR #413 PLAN-MISSING-PENETRATION-TEST — CI green, mergeable, auto-merge blocked by auto mode — needs manual merge)
 Consecutive empty research rounds: 0
 
 This file is the loop's only memory between runs. The loop reads it first and writes it
