@@ -7631,6 +7631,101 @@ def _plan_missing_dependency_vulnerability_scan(
     )]
 
 
+# PLAN-MISSING-PENETRATION-TEST: plan with auth/payment but no pen-test mention.
+# ---------------------------------------------------------------------------
+
+# Trigger: non-fenced plan line with auth/payment/PII vocabulary.
+_PEN_TEST_AUTH_PAYMENT_RE = re.compile(
+    r"\bauth(?:entication|enticate|orization|orize)?\b"
+    r"|\bjwt\b"
+    r"|\boauth\b"
+    r"|\boidc\b"
+    r"|\bsaml\b"
+    r"|\bpasswords?\b"
+    r"|\bpayments?\b"
+    r"|\bstripe\b"
+    r"|\bbraintree\b"
+    r"|\bpaypal\b"
+    r"|\bcard\s+(?:number|data|processing)\b"
+    r"|\bcredit\s+card\b"
+    r"|\bdebit\s+card\b"
+    r"|\bpci[\s-]?dss\b"
+    r"|\bpersonal\s+(?:data|information)\b"
+    r"|\bpii\b"
+    r"|\bphi\b"
+    r"|\bgdpr\b"
+    r"|\bhipaa\b",
+    re.IGNORECASE,
+)
+
+# Silence: any penetration-testing or DAST vocabulary anywhere in document.
+_PEN_TEST_SILENCE_RE = re.compile(
+    r"\bpenetration[\s-]test\b"
+    r"|\bpen[\s-]test\b"
+    r"|\bpentest\b"
+    r"|\bsecurity[\s-]audit\b"
+    r"|\bsecurity[\s-]assessment\b"
+    r"|\bdast\b"
+    r"|\bdynamic[\s-]application[\s-]security\b"
+    r"|\bred[\s-]team\b"
+    r"|\bowasp[\s-]zap\b"
+    r"|\bburp[\s-]suite\b"
+    r"|\bappsec[\s-]review\b"
+    r"|\bethical[\s-]hack\b"
+    r"|\bsecurity[\s-]test\b",
+    re.IGNORECASE,
+)
+
+
+def _plan_missing_penetration_test(
+    art: Artifact, catalog: dict[str, Pitfall]
+) -> list[Finding]:
+    """Deployment plan mentions auth/payment/PII but has no penetration testing mention
+    (PLAN-MISSING-PENETRATION-TEST).
+
+    OWASP ASVS V14, PCI DSS Req 11.3, NIST SP 800-115, and CIS Controls v8 #18 all
+    require application-level penetration testing for systems handling authentication,
+    payments, or personal data.
+    """
+    p = catalog.get("PLAN-MISSING-PENETRATION-TEST")
+    if p is None or not p.applies_to(art.type):
+        return []
+    # Guard: deployment vocabulary must be present.
+    has_deploy_section = any(_DEPLOY_SECTION_RE.search(s.title) for s in art.sections)
+    has_deploy_vocab = _DEPLOY_VOCAB_RE.search(art.raw) is not None
+    if not (has_deploy_section or has_deploy_vocab):
+        return []
+    # Silence: any pen-test vocabulary anywhere in the document.
+    if _PEN_TEST_SILENCE_RE.search(art.raw):
+        return []
+    # Trigger: find first non-fenced non-heading line with auth/payment/PII vocabulary.
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    trigger_line: int | None = None
+    for i, line in enumerate(lines):
+        if fenced[i]:
+            continue
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if _PEN_TEST_AUTH_PAYMENT_RE.search(line):
+            trigger_line = i + 1
+            break
+    if trigger_line is None:
+        return []
+    return [_from_pitfall(
+        p,
+        art.path,
+        "PLAN-MISSING-PENETRATION-TEST: deployment plan describes authentication, "
+        "payment processing, or personal-data handling but has no mention of "
+        "penetration testing or dynamic application security testing. Add a "
+        "'Security Testing' section naming the approach (external pen test, DAST "
+        "scan with OWASP ZAP/Burp Suite), scope, frequency, and go-live gate. "
+        "(OWASP ASVS V14; PCI DSS Req 11.3; NIST SP 800-115; CIS Controls v8 #18).",
+        line=trigger_line,
+    )]
+
+
 # PLAN-NO-TLS-ENFORCEMENT: plan exposes API/web service with no TLS/HTTPS transport security.
 # ---------------------------------------------------------------------------
 
@@ -10383,6 +10478,7 @@ def _plan_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_plan_missing_smoke_test(art, catalog))
     out.extend(_plan_missing_zero_downtime_deploy(art, catalog))
     out.extend(_plan_missing_dependency_vulnerability_scan(art, catalog))
+    out.extend(_plan_missing_penetration_test(art, catalog))
     out.extend(_plan_no_tls_enforcement(art, catalog))
     out.extend(_plan_missing_circuit_breaker(art, catalog))
     out.extend(_plan_missing_api_documentation(art, catalog))
