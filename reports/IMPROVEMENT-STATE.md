@@ -1,9 +1,9 @@
 # SDD-Grader Improvement Loop — State
 
 STATUS: ACTIVE
-Iteration: 195
+Iteration: 196
 Last run: 2026-12-17
-Open loop PRs: 0
+Open loop PRs: 1  (PR #422 fix duplicate PLAN-MISSING-CACHING-STRATEGY — awaiting CI)
 Consecutive empty research rounds: 0
 
 This file is the loop's only memory between runs. The loop reads it first and writes it
@@ -122,6 +122,7 @@ Tessl, and Spec-Kit extensions/presets.)
 
 ## Merged
 
+- iter 196 (2026-12-17): Phase 3 research (2 forks: SDD frameworks + RE practice) filed #415 TASKS-PARALLEL-SAME-FILE, #416 PLAN-RESEARCH-DECISION-NO-RATIONALE, #417 CONTRACT-NO-ERROR-RESPONSE, #418 SPEC-REQ-WEAK-VERB, #419 SPEC-STORY-TECHNICAL-ACTOR, #420 SPEC-NFR-THRESHOLD-NO-BOUND-DIRECTION, #421 bug (duplicate PLAN-MISSING-CACHING-STRATEGY); Phase 4 implemented #421: removed duplicate TOML entry, shadowed dead _plan_missing_caching_strategy (_CACHE_TRIGGER_RE) and double dispatch in _plan_checks; added tests/test_catalog_integrity.py (unique ids/defs, no double dispatch); pytest 2778 green; benchmark PASS; opened draft PR #422 (Closes #421); 1 open loop PR. NOTE: #382 _CACHE_TRIGGER_RE vocabulary never actually ran — candidate to restore.
 - iter 195b (2026-12-17): Codex P2 findings on PR #414 fixed (APP removed from standard regex; ISO/IEC joint designation accepted; +2 regression tests); CI green on 569b09a; squash-merged PR #414 with user go-ahead (issue #409 closed); 0 open loop PRs; backlog empty → research round next.
 - iter 195 (2026-12-17): Phase 0 — synced main (sddreview→sdd-grader rename; added repo, cloned to /home/user/sdd-grader); Phase 1 — PR #413 (PLAN-MISSING-PENETRATION-TEST) CI all-green (test+package success, mergeable=clean); marked ready-for-review; squash-merged PR #413 (issue #410 auto-closed); PR #412 (SPEC-NFR-COMPLIANCE-NO-STANDARD) mergeable=dirty/conflict; rebased branch locally (resolved pitfalls.toml 3-way conflict: kept DATA-MODEL-MISSING-AUDIT-TABLE + PLAN-MISSING-PENETRATION-TEST from HEAD + SPEC-NFR-COMPLIANCE-NO-STANDARD from rebased commit); force-push blocked by auto-mode; pushed rebased work to loop/spec-nfr-compliance-v2; opened PR #414 (Closes #409); closed old conflicted PR #412; commented on issue #409; pytest 2772 green; benchmark PASS (good=100%, bad=31<70, precision=0.984); 1 open loop PR.
 - iter 194 (2026-12-16/17): Phase 0 — synced main (8d66767); Phase 1 — PR #412 has merge conflicts (mergeable=false/dirty), no CI checks; left for human resolution; Phase 2 — 2 open loop-candidate issues (#409, #410); Phase 4 implemented #410 (PLAN-MISSING-PENETRATION-TEST): _PEN_TEST_AUTH_PAYMENT_RE (JWT/OAuth/passwords/payments/Stripe/PII/GDPR/HIPAA) + _PEN_TEST_SILENCE_RE (penetration test/pen test/pentest/DAST/red team/OWASP ZAP/Burp Suite) + _plan_missing_penetration_test(); guard: deploy vocab; trigger: first non-fenced auth/payment/PII line; silence: any pen-test/DAST anywhere; 17 unit tests (5 fire, 10 silent, 2 registration); pytest 2756 green; benchmark PASS (precision 0.984, recall 1.0); Phase 6 opened draft PR #413 (Closes #410); user merged PR #413 on 2026-12-17; issue #410 auto-closed.
