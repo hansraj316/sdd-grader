@@ -8939,7 +8939,7 @@ _NFR_COMPLIANCE_STANDARD_RE = re.compile(
     r"\bPCI[\s-]?DSS\b"
     r"|\bHIPAA\b"
     r"|\bSOC\s*[12]\b"
-    r"|\bISO\s*\d{4,5}\b"
+    r"|\bISO(?:[/\s]IEC)?\s*\d{4,5}\b"
     r"|\bGDPR\b"
     r"|\bCCPA\b"
     r"|\bWCAG\b"
@@ -8961,7 +8961,6 @@ _NFR_COMPLIANCE_STANDARD_RE = re.compile(
     r"|\bIEEE\s*\d+"
     r"|\bPCI\b"
     r"|\bPIPEDA\b"
-    r"|\bAPP\b"
     r")",
     re.IGNORECASE,
 )

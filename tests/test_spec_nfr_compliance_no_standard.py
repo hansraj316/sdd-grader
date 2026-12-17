@@ -232,3 +232,27 @@ def test_silent_owasp_named():
         - NFR-001: The system shall comply with OWASP Top 10 recommendations.
     """)
     assert PITFALL not in _ids(art)
+
+
+def test_fires_app_word_not_silenced():
+    """'The app shall be compliant' — 'app' is not a standard name → fires."""
+    art = _spec("""
+        ## Requirements
+
+        - FR-001: The app shall process payments.
+        - NFR-001: The app shall be compliant with applicable regulations.
+    """)
+    findings = _spec_nfr_compliance_no_standard(art, CATALOG)
+    assert len(findings) == 1
+    assert findings[0].pitfall_id == PITFALL
+
+
+def test_silent_iso_iec_joint_designation():
+    """'shall comply with ISO/IEC 27001:2022' — joint ISO/IEC designation → silent."""
+    art = _spec("""
+        ## Requirements
+
+        - FR-001: The system shall store customer data.
+        - NFR-001: The system shall comply with ISO/IEC 27001:2022.
+    """)
+    assert PITFALL not in _ids(art)
