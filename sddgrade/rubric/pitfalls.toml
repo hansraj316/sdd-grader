@@ -2199,6 +2199,17 @@ detect = "Guard: deploy vocab present (_DEPLOY_VOCAB_RE). Trigger: non-fenced li
 fix = "Add a 'Security Testing' or 'Penetration Testing' subsection to the deployment plan. At minimum state: (1) who will perform the test (internal team or external vendor), (2) the frequency (annually, after each major release), (3) the scope (authentication flows, payment API, exposed HTTP surface), and (4) the pass/fail criterion (no Critical/High findings unmitigated before go-live). Example: 'Annual external pen test by a PCI-qualified security assessor (QSA); DAST scan (OWASP ZAP) in CI on each release branch targeting staging; no Critical findings may be open at go-live.' Reference: OWASP ASVS V14; PCI DSS Req 11.3; NIST SP 800-115; CIS Controls v8 #18."
 
 [[pitfall]]
+id = "SPEC-NFR-COMPLIANCE-NO-STANDARD"
+name = "NFR compliance claim without naming a specific standard"
+dimension = "clarity"
+artifacts = ["spec"]
+severity = "medium"
+method = "lint"
+why = "IBM RQA verifiability and ISO/IEC/IEEE 29148:2018 §5.2.5(c) require that every requirement be verifiable. A compliance requirement that does not name the standard is not verifiable — a team cannot test 'shall be compliant' without knowing compliant with what. QVscribe also flags this as a precision failure."
+detect = "Guard: spec artifact, ≥2 non-fenced FR-/NFR- lines. On each requirement-bearing line (via _requirement_mask()), if the line contains 'compliant'/'compliance'/'conform'/'regulatory'/'comply' but does NOT name a specific standard (PCI-DSS, HIPAA, SOC 2, ISO NNNNN, GDPR, CCPA, WCAG, FedRAMP, NIST, FIPS, FERPA, COPPA, ADA, Section 508, DORA, NIS2, CSA, CIS Controls, SOX, GLBA, OWASP, RFC NNN, IEEE NNN, PIPEDA, APP), fire one aggregate finding."
+fix = "Name the specific standard. E.g.: 'NFR-001: The system shall be PCI-DSS Level 1 compliant.' or 'NFR-002: The system shall conform to GDPR data subject rights requirements (GDPR Art. 17).'"
+
+[[pitfall]]
 id = "SPEC-NFR-AVAILABILITY-SECTION-MISSING"
 name = "Spec with 3+ NFR lines but no availability/uptime/SLA vocabulary"
 dimension = "completeness"
