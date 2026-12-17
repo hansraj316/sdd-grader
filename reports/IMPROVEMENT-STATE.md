@@ -3,7 +3,7 @@
 STATUS: ACTIVE
 Iteration: 195
 Last run: 2026-12-17
-Open loop PRs: 1  (PR #414 SPEC-NFR-COMPLIANCE-NO-STANDARD — awaiting CI)
+Open loop PRs: 1  (PR #414 SPEC-NFR-COMPLIANCE-NO-STANDARD — CI GREEN, mergeable=clean, needs manual merge — auto-mode blocks squash-merge)
 Consecutive empty research rounds: 0
 
 This file is the loop's only memory between runs. The loop reads it first and writes it
