@@ -1,6 +1,6 @@
 ---
 name: sdd-improve-loop
-description: One iteration of the SDD-Grader self-improvement loop — merge green PRs, research SDD frameworks, implement one improvement behind an objective gate, open a PR. Read this before every run.
+description: One iteration of the SDD-Grader self-improvement loop: record merged PRs, research SDD frameworks, implement one improvement behind an objective gate, open a PR. The loop never merges; GitHub does. Read this before every run.
 ---
 
 # SDD-Grader Improvement Loop
@@ -13,12 +13,16 @@ your own judgment**. Never mark work done because you "think" it's done.
 ## Hard rules (never violate)
 
 - **One new feature per run**, max. Keep PRs small and single-purpose.
-- **Max 3 open `loop/*` PRs at once.** If 3 are open, do merges + state only, then stop.
-- **Only auto-merge a PR when GitHub CI reports green** (`gh pr checks` all pass) AND it
-  is mergeable. CI — not you — is the grader. A red or pending check = do not merge.
-- **Never** `git push --force`, never weaken `.github/workflows/ci.yml`, never merge a PR
-  with failing/missing checks, never delete branches you didn't create, never `rm -rf`.
-- Touch `main` directly only for the **state file and `reports/`** (and squash-merges).
+- **Max 3 open `loop/*` PRs at once.** If 3 are open, do Phase 1 + state only, then stop.
+- **You never merge.** GitHub merges a `loop/*` PR by itself once CI is green
+  (`.github/workflows/loop-automerge.yml`). `gh pr merge` is denied in
+  `.claude/settings.json`, so do not look for another way to merge.
+- **Stay out of the files you are graded by:** `.github/`, `.claude/`, `.agents/`,
+  `scripts/check.sh`, `scripts/benchmark.py`, `scripts/loop-guard.sh`. A PR that
+  touches any of them is held for a person even when CI is green. If an idea needs
+  such a change, say so in the PR body and leave the PR open.
+- **Never** `git push --force`, never delete branches you didn't create, never `rm -rf`.
+- Touch `main` directly only for the **state file and `reports/`**.
 - If the gate fails and you can't fix it this run: abandon the branch, mark the idea
   `blocked` with the reason in the state file, and stop. A failed attempt is fine; a
   merged regression is not.
@@ -35,12 +39,15 @@ uv pip install -e ".[dev]"
 ### Phase 0 — Sync
 `git fetch origin && git checkout main && git pull --ff-only`.
 
-### Phase 1 — Merge PRs that CI has turned green
-For each open PR from a `loop/*` branch (`gh pr list --search "head:loop/" --json number,headRefName,mergeable`):
-- `gh pr checks <n>` — if **all checks pass** and the PR is mergeable:
-  `gh pr merge <n> --squash --delete-branch`.
-- Record the merge in the state file's "Merged" log.
-- If checks are pending, leave it; if failing, comment what failed and leave it (do not merge).
+### Phase 1: Record what GitHub merged, and look at what is stuck
+- Merged since the last run: `gh pr list --search "head:loop/" --state merged --limit 20 --json number,title,mergedAt`.
+  Add any that are missing to the state file's "Merged" log.
+- Still open: `gh pr list --search "head:loop/" --state open --json number,headRefName`,
+  then `gh pr checks <n>` for each.
+  - Pending: leave it.
+  - Failing: comment what failed, once, and leave it.
+  - Green but still open: it is held because it touches graded files (the
+    workflow says so in a PR comment). Leave it for a person.
 
 ### Phase 2 — Decide whether to build this run
 - Count open `loop/*` PRs. **If ≥ 3, skip to Phase 7** (state + stop).
@@ -70,10 +77,9 @@ If two consecutive research rounds create no new issues, set `STATUS: NOTHING-TO
 
 ### Phase 5 — Objective gate (must pass before any PR)
 ```
-uv run pytest -q
-uv run python scripts/benchmark.py     # writes reports/benchmarks/latest.json
+bash scripts/check.sh     # pytest, then the benchmark (writes reports/benchmarks/latest.json)
 ```
-Both must exit 0. The benchmark must still show good==100, bad<70, and the key pitfalls
+It must exit 0. CI runs the same file. The benchmark must still show good==100, bad<70, and the key pitfalls
 tripping. If either fails and you cannot fix it cleanly: `git checkout main`, abandon the
 branch, mark the idea `blocked`, go to Phase 7.
 
@@ -82,7 +88,7 @@ branch, mark the idea `blocked`, go to Phase 7.
 - `gh pr create --title "..." --body "what + why + how tested. Closes #N"` — the
   **`Closes #N`** line auto-closes the `loop-candidate` issue when the PR squash-merges.
 - Comment on the issue: `gh issue comment N --body "Implemented in PR #<pr>; awaiting CI."`
-- CI runs on the PR. It will be merged in a **future** run's Phase 1 once green.
+- CI runs on the PR. GitHub merges it once green; a **future** run's Phase 1 records it.
 
 ### Phase 7 — Update state and stop
 - Update `reports/IMPROVEMENT-STATE.md`: bump iteration, move the idea to "In PR" (with
@@ -101,5 +107,6 @@ While in that state the routine still fires but should no-op (Phase 0–1 only).
 
 ## Autonomy
 Level 4 (auto-merge on green CI), explicitly chosen by the user. The independent grader
-is GitHub Actions CI (`.github/workflows/ci.yml`: pytest + benchmark gate). The loop
-never merges on its own claim — only on CI's green verdict.
+is GitHub Actions CI (`.github/workflows/ci.yml`, which runs `scripts/check.sh`). The
+merge itself belongs to GitHub, not to the loop: `loop-automerge.yml` merges a green
+`loop/*` PR that touches no graded file, and branch rules on `main` decide the rest.
