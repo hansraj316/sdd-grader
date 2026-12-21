@@ -9868,6 +9868,51 @@ def _spec_qvscribe_nominalization(art: Artifact, catalog: dict[str, Pitfall]) ->
     return findings
 
 
+# SPEC-REQ-WEAK-VERB: 'shall support/handle/manage' names no observable behaviour.
+_WEAK_VERB_RE = re.compile(
+    r"\b(?:shall|must)\s+(?:be\s+able\s+to\s+)?"
+    r"(?:support|handle|manage|facilitate|accommodate|provide\s+for|allow\s+for|deal\s+with)\b",
+    re.IGNORECASE,
+)
+_WEAK_VERB_SILENCE_RE = re.compile(
+    r"\d|:|the\s+following|\b(?:N?FR|AC)-\d", re.IGNORECASE
+)
+_WEAK_VERB_ID_RE = re.compile(r"\b(?:N?FR)-\d+", re.IGNORECASE)
+
+
+def _spec_req_weak_verb(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
+    """Requirement whose main verb is support/handle/manage with no observable behaviour (SPEC-REQ-WEAK-VERB).
+
+    Guard: spec with >=2 FR-/NFR- lines. One aggregate finding at the first offending line.
+    """
+    p = catalog.get("SPEC-REQ-WEAK-VERB")
+    if p is None or not p.applies_to(art.type):
+        return []
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    req_mask = _requirement_mask(art, lines)
+    id_lines = sum(1 for i, ln in enumerate(lines) if not fenced[i] and _WEAK_VERB_ID_RE.search(ln))
+    if id_lines < 2:
+        return []
+    for i, line in enumerate(lines):
+        if fenced[i] or not req_mask[i]:
+            continue
+        # strip the leading "FR-001:" label so its own ID/colon does not trigger silence
+        body = re.sub(r"^\W*(?:N?FR|AC)-\d+\s*[:.\-)]*", "", line, flags=re.IGNORECASE)
+        if _WEAK_VERB_RE.search(body) and not _WEAK_VERB_SILENCE_RE.search(body):
+            return [
+                _from_pitfall(
+                    p,
+                    art.path,
+                    "SPEC-REQ-WEAK-VERB: 'shall support/handle/manage ...' names no observable "
+                    "behaviour; state what the system does (e.g. 'shall reject invalid input with "
+                    "HTTP 400').",
+                    line=i + 1,
+                )
+            ]
+    return []
+
+
 # SPEC-GHERKIN-THEN-MULTIPLE-ASSERTIONS: Gherkin scenario with 3+ Then/And assertion lines.
 def _spec_gherkin_then_multiple_assertions(
     art: Artifact, catalog: dict[str, Pitfall]
@@ -10378,6 +10423,7 @@ def _spec_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_spec_missing_dependency_section(art, catalog))
     out.extend(_spec_nfr_compliance_no_standard(art, catalog))
     out.extend(_spec_qvscribe_nominalization(art, catalog))
+    out.extend(_spec_req_weak_verb(art, catalog))
     out.extend(_spec_gherkin_given_active_action(art, catalog))
     out.extend(_spec_gherkin_then_multiple_assertions(art, catalog))
     out.extend(_spec_gherkin_then_imperative(art, catalog))
