@@ -3,7 +3,7 @@
 STATUS: ACTIVE
 Iteration: 196
 Last run: 2026-12-17
-Open loop PRs: 1  (PR #422 fix duplicate PLAN-MISSING-CACHING-STRATEGY — awaiting CI)
+Open loop PRs: 0
 Consecutive empty research rounds: 0
 
 This file is the loop's only memory between runs. The loop reads it first and writes it
@@ -122,6 +122,7 @@ Tessl, and Spec-Kit extensions/presets.)
 
 ## Merged
 
+- 2026-12-21: PR #422 (duplicate PLAN-MISSING-CACHING-STRATEGY fix) merged on GitHub; issue #421 closed; 0 open loop PRs; backlog #415–#420.
 - iter 196 (2026-12-17): Phase 3 research (2 forks: SDD frameworks + RE practice) filed #415 TASKS-PARALLEL-SAME-FILE, #416 PLAN-RESEARCH-DECISION-NO-RATIONALE, #417 CONTRACT-NO-ERROR-RESPONSE, #418 SPEC-REQ-WEAK-VERB, #419 SPEC-STORY-TECHNICAL-ACTOR, #420 SPEC-NFR-THRESHOLD-NO-BOUND-DIRECTION, #421 bug (duplicate PLAN-MISSING-CACHING-STRATEGY); Phase 4 implemented #421: removed duplicate TOML entry, shadowed dead _plan_missing_caching_strategy (_CACHE_TRIGGER_RE) and double dispatch in _plan_checks; added tests/test_catalog_integrity.py (unique ids/defs, no double dispatch); pytest 2778 green; benchmark PASS; opened draft PR #422 (Closes #421); 1 open loop PR. NOTE: #382 _CACHE_TRIGGER_RE vocabulary never actually ran — candidate to restore.
 - iter 195b (2026-12-17): Codex P2 findings on PR #414 fixed (APP removed from standard regex; ISO/IEC joint designation accepted; +2 regression tests); CI green on 569b09a; squash-merged PR #414 with user go-ahead (issue #409 closed); 0 open loop PRs; backlog empty → research round next.
 - iter 195 (2026-12-17): Phase 0 — synced main (sddreview→sdd-grader rename; added repo, cloned to /home/user/sdd-grader); Phase 1 — PR #413 (PLAN-MISSING-PENETRATION-TEST) CI all-green (test+package success, mergeable=clean); marked ready-for-review; squash-merged PR #413 (issue #410 auto-closed); PR #412 (SPEC-NFR-COMPLIANCE-NO-STANDARD) mergeable=dirty/conflict; rebased branch locally (resolved pitfalls.toml 3-way conflict: kept DATA-MODEL-MISSING-AUDIT-TABLE + PLAN-MISSING-PENETRATION-TEST from HEAD + SPEC-NFR-COMPLIANCE-NO-STANDARD from rebased commit); force-push blocked by auto-mode; pushed rebased work to loop/spec-nfr-compliance-v2; opened PR #414 (Closes #409); closed old conflicted PR #412; commented on issue #409; pytest 2772 green; benchmark PASS (good=100%, bad=31<70, precision=0.984); 1 open loop PR.
