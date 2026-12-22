@@ -8058,6 +8058,47 @@ def _tasks_no_phase_dependency(art: Artifact, catalog: dict[str, Pitfall]) -> li
     ]
 
 
+_PARALLEL_TASK_RE = re.compile(r"^\s*-\s*\[[ xX]\]\s*(T\d{2,})\s*\[P\]", re.IGNORECASE)
+_TASK_FILE_PATH_RE = re.compile(
+    r"(?<![\w./-])[\w./-]*[\w-]\.(?:py|ts|js|go|rs|java|md|ya?ml|json|sql|tsx|jsx)\b"
+)
+
+
+def _tasks_parallel_same_file(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
+    """Two [P] tasks in one phase editing the same file (TASKS-PARALLEL-SAME-FILE)."""
+    p = catalog.get("TASKS-PARALLEL-SAME-FILE")
+    if p is None or not p.applies_to(art.type):
+        return []
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    out: list[Finding] = []
+    seen: dict[str, str] = {}  # path -> first task id in current phase
+    reported: set[str] = set()
+    for i, ln in enumerate(lines):
+        if fenced[i]:
+            continue
+        if re.match(r"^#{1,3}\s", ln):
+            seen, reported = {}, set()
+            continue
+        m = _PARALLEL_TASK_RE.match(ln)
+        if not m:
+            continue
+        tid = m.group(1)
+        for path in dict.fromkeys(x.lstrip("./") for x in _TASK_FILE_PATH_RE.findall(ln)):
+            if path in seen and path not in reported:
+                reported.add(path)
+                out.append(
+                    _from_pitfall(
+                        p,
+                        art.path,
+                        f"Parallel tasks {seen[path]} and {tid} both edit {path} in the same phase.",
+                        line=i + 1,
+                    )
+                )
+            seen.setdefault(path, tid)
+    return out
+
+
 _TASKS_TESTING_VOCAB_RE = re.compile(
     r"\b(?:tests?|testing|unit[ _]tests?|integration[ _]tests?|e2e[ _]tests?"
     r"|verif(?:y|ies|ied|ication)|validat(?:e|es|ing|ion)|quality[ _]assurance)\b",
@@ -10563,6 +10604,7 @@ def _tasks_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_tasks_no_phase_dependency(art, catalog))
     out.extend(_tasks_missing_testing_task(art, catalog))
     out.extend(_tasks_missing_deployment_task(art, catalog))
+    out.extend(_tasks_parallel_same_file(art, catalog))
     return out
 
 
