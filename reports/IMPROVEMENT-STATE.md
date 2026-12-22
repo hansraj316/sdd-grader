@@ -1,9 +1,9 @@
 # SDD-Grader Improvement Loop — State
 
 STATUS: ACTIVE
-Iteration: 197
-Last run: 2026-12-21
-Open loop PRs: 1  (PR #423 SPEC-REQ-WEAK-VERB — awaiting CI)
+Iteration: 198
+Last run: 2026-12-22
+Open loop PRs: 1  (PR #425 TASKS-PARALLEL-SAME-FILE — awaiting CI)
 Consecutive empty research rounds: 0
 
 This file is the loop's only memory between runs. The loop reads it first and writes it
@@ -532,3 +532,4 @@ Tessl, and Spec-Kit extensions/presets.)
 - iter 161 (2026-11-27): Phase 1 merged PR #368 (SPEC-GHERKIN-THEN-WITHOUT-WHEN, issue #365 auto-closed) — CI green (test+package both success). Phase 2 found 0 open loop-candidate issues after merge. Phase 3 not triggered (consecutive_empty=0 < 2, iteration not 5th). No new issues created this run. 0 open loop PRs.
 - iter 170 (2026-12-05): Phase 1 0 open loop/* PRs. Phase 2 found 3 open loop-candidate issues (#382 PLAN-MISSING-CACHING-STRATEGY, #383 DATA-MODEL-MISSING-INDEXES, #384 PLAN-MISSING-IDEMPOTENCY-STRATEGY). Phase 4 picked #382 (PLAN-MISSING-CACHING-STRATEGY — deployment plan cites read-heavy/hot-data/database-contention vocabulary but has no caching strategy; Kiro production-readiness, AWS Well-Architected Performance Efficiency, Google SRE Book Ch 15; _READ_HEAVY_VOCAB_RE 8-alternative regex (read-heavy/intensive, high-read, frequently-accessed/queried, query-heavy, hot-data/path, database-contention/bottleneck, N+1 queries, millions of reads) + _CACHING_SILENCE_RE 25-alternative regex (redis, memcached, elasticache, hazelcast, cdn, cloudfront, fastly, akamai, varnish, cache-aside, cache-ttl, cache-control, etag, read-replica, materialized-view, etc.) + _plan_missing_caching_strategy() with deploy guard + fenced-block exclusion; wired into _plan_checks() after _plan_missing_api_gateway; 20 unit tests (7 fire, 13 silent)); pytest 2573 green; benchmark good=100.0 bad<70 precision=0.984 PASS; PR #388 opened (draft), CI green (test+package success), squash-merged (issue #382 auto-closed); 0 open loop PRs.
 - 2026-12-21 iter 197: merged PR #422 (closes #421); opened PR #423 for #418 SPEC-REQ-WEAK-VERB.
+- 2026-12-22 iter 198: merged PR #423 (closes #418; marked ready via CCR route, squash via REST); opened PR #425 for #415 TASKS-PARALLEL-SAME-FILE (pytest 2791 green, benchmark PASS). Note: gh pr/issue list blocked (GraphQL) — used REST.
