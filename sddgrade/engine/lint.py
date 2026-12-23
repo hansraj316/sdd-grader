@@ -11627,12 +11627,59 @@ def _data_model_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Findi
     return out
 
 
+_DECISION_LINE_RE = re.compile(r"^\s*(?:[-*]\s*)?(?:\*\*|__)?Decision(?:\*\*|__)?\s*:", re.IGNORECASE)
+_RATIONALE_RE = re.compile(r"\bRationale\b", re.IGNORECASE)
+_ALTERNATIVES_RE = re.compile(r"\bAlternatives?(?:\s+considered)?\b", re.IGNORECASE)
+
+
+def _plan_research_decision_no_rationale(
+    art: Artifact, catalog: dict[str, Pitfall]
+) -> list[Finding]:
+    """research.md Decision lacking Rationale / Alternatives (PLAN-RESEARCH-DECISION-NO-RATIONALE)."""
+    p = catalog.get("PLAN-RESEARCH-DECISION-NO-RATIONALE")
+    if p is None or not p.applies_to(art.type):
+        return []
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    starts = [i for i, ln in enumerate(lines) if not fenced[i] and _DECISION_LINE_RE.match(ln)]
+    out: list[Finding] = []
+    for n, i in enumerate(starts):
+        end = len(lines)
+        if n + 1 < len(starts):
+            end = starts[n + 1]
+        for j in range(i + 1, end):
+            if not fenced[j] and re.match(r"^#{1,6}\s", lines[j]):
+                end = j
+                break
+        block = "\n".join(lines[i:end])
+        missing = []
+        if not _RATIONALE_RE.search(block):
+            missing.append("Rationale")
+        if not _ALTERNATIVES_RE.search(block):
+            missing.append("Alternatives considered")
+        if missing:
+            out.append(
+                _from_pitfall(
+                    p,
+                    art.path,
+                    f"Decision is missing {' and '.join(missing)}.",
+                    line=i + 1,
+                )
+            )
+    return out
+
+
+def _research_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
+    return _plan_research_decision_no_rationale(art, catalog)
+
+
 _STRUCTURAL_CHECKS = {
     ArtifactType.SPEC: _spec_checks,
     ArtifactType.PLAN: _plan_checks,
     ArtifactType.TASKS: _tasks_checks,
     ArtifactType.CONSTITUTION: _constitution_checks,
     ArtifactType.DATA_MODEL: _data_model_checks,
+    ArtifactType.RESEARCH: _research_checks,
 }
 
 
