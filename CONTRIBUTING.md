@@ -12,7 +12,7 @@ uv venv --python 3.11
 uv pip install -e ".[dev]"
 uv run pytest -q                      # full suite, ~15s
 uv run python scripts/benchmark.py    # corpus regression gate (CI runs this too)
-uv run python scripts/smoke.py        # the installed CLI end to end, ~10s (CI runs this too)
+uv run python scripts/smoke.py        # the installed CLI end to end, a few seconds (CI runs this too)
 ```
 
 Try your change on a real spec:
