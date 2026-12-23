@@ -3,7 +3,7 @@
 STATUS: ACTIVE
 Iteration: 199
 Last run: 2026-12-23
-Open loop PRs: 1  (PR #426 PLAN-RESEARCH-DECISION-NO-RATIONALE — awaiting CI)
+Open loop PRs: 0  (PR #426 merged)
 Consecutive empty research rounds: 0
 
 This file is the loop's only memory between runs. The loop reads it first and writes it
@@ -534,3 +534,4 @@ Tessl, and Spec-Kit extensions/presets.)
 - 2026-12-21 iter 197: merged PR #422 (closes #421); opened PR #423 for #418 SPEC-REQ-WEAK-VERB.
 - 2026-12-22 iter 198: merged PR #423 (closes #418; marked ready via CCR route, squash via REST); opened PR #425 for #415 TASKS-PARALLEL-SAME-FILE (pytest 2791 green, benchmark PASS). Note: gh pr/issue list blocked (GraphQL) — used REST.
 - 2026-12-23 iter 199: merged PR #425 (closes #415); opened PR #426 for #416.
+- 2026-12-23 iter 199: PR #426 CI green, merged (closes #416).
