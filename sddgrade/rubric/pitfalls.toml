@@ -2219,3 +2219,14 @@ method = "lint"
 why = "'The system shall support X' or 'shall handle errors' names no observable behaviour, so it cannot be verified. NASA ARM weak-phrase list, IBM RQA vague-verb checks and ISO/IEC/IEEE 29148 section 5.2.5 (verifiable) all flag these verbs. The existing SPEC-QVSCRIBE-NOMINALIZATION only covers 'shall provide support for'."
 detect = "Guard: spec with at least two FR-/NFR- lines. On non-fenced requirement lines, fire on (shall|must) (be able to)? (support|handle|manage|facilitate|accommodate|provide for|allow for|deal with). Silent when the line (after its own FR- label) contains a digit, a colon list, 'the following', or an FR-/AC- cross-reference. One aggregate finding at the first offending line."
 fix = "Replace the vague verb with a concrete, observable behaviour or add a measurable bound. Instead of 'The API must handle errors', write 'The API must return HTTP 400 with an error code for invalid input'. Instead of 'shall support multiple currencies', write 'shall accept payments in USD, EUR and GBP'."
+
+[[pitfall]]
+id = "TASKS-PARALLEL-SAME-FILE"
+name = "Two parallel [P] tasks edit the same file in one phase"
+dimension = "consistency"
+artifacts = ["tasks"]
+severity = "medium"
+method = "lint"
+why = "Spec-Kit defines [P] as 'different files, no dependencies' and treats same-file work as sequential. Two [P] tasks touching one file cause write conflicts when run by /speckit.implement or parallel agents."
+detect = "Guard: tasks artifact with >=2 non-fenced '- [ ] T### [P]' lines in one heading-delimited phase that mention the same file path (py/ts/js/go/rs/java/md/yaml/json/sql/tsx/jsx). One finding per duplicated path per phase, at the second task. Silent without [P], across phases, or in fenced blocks."
+fix = "Remove [P] from one of the tasks (make it sequential after the other) or split the work so each parallel task owns a distinct file."
