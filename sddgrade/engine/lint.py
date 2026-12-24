@@ -8283,6 +8283,40 @@ def _spec_story_vague_actor(art: Artifact, catalog: dict[str, Pitfall]) -> list[
     ]
 
 
+_TECH_ACTOR_RE = re.compile(
+    r"^\s*(?:[-*]\s*)?(?:\*\*|__)?as\s+(?:an?|the)\s+"
+    r"(?:developer|engineer|programmer|system|backend|frontend|api|database|service|devops|dev\s+team)\b",
+    re.IGNORECASE,
+)
+
+
+def _spec_story_technical_actor(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
+    """User story written from a developer/system point of view (SPEC-STORY-TECHNICAL-ACTOR).
+
+    INVEST 'Valuable': technical-actor stories are tasks, not user value. One finding per story.
+    """
+    p = catalog.get("SPEC-STORY-TECHNICAL-ACTOR")
+    if p is None or not p.applies_to(art.type):
+        return []
+    lines = art.raw.splitlines()
+    fence = _fence_mask(lines)
+    out: list[Finding] = []
+    for i, line in enumerate(lines):
+        if fence[i] or not _TECH_ACTOR_RE.match(line) or not _I_WANT_RE.search(line):
+            continue
+        out.append(
+            _from_pitfall(
+                p,
+                art.path,
+                "Story is written from a technical actor (developer/system) point of view;"
+                " rewrite from the end user's or business stakeholder's perspective"
+                " (INVEST Valuable).",
+                line=i + 1,
+            )
+        )
+    return out
+
+
 def _spec_us_vague_benefit(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     """User story 'so that' clause with unmeasurable vague benefit words (SPEC-US-VAGUE-BENEFIT).
 
@@ -10395,6 +10429,7 @@ def _spec_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_story_no_benefit(art, catalog))
     out.extend(_spec_story_compound(art, catalog))
     out.extend(_spec_story_vague_actor(art, catalog))
+    out.extend(_spec_story_technical_actor(art, catalog))
     out.extend(_spec_us_vague_benefit(art, catalog))
     out.extend(_unbounded_scope(art, catalog))
     out.extend(_req_duplicate_id(art, catalog))
