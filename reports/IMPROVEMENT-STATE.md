@@ -1,9 +1,9 @@
 # SDD-Grader Improvement Loop — State
 
 STATUS: ACTIVE
-Iteration: 200
-Last run: 2026-12-24
-Open loop PRs: 1  (PR #428 for #419)
+Iteration: 201
+Last run: 2026-12-25
+Open loop PRs: 1  (PR #429 for #420)
 Consecutive empty research rounds: 0
 
 This file is the loop's only memory between runs. The loop reads it first and writes it
@@ -536,3 +536,4 @@ Tessl, and Spec-Kit extensions/presets.)
 - 2026-12-23 iter 199: merged PR #425 (closes #415); opened PR #426 for #416.
 - 2026-12-23 iter 199: PR #426 CI green, merged (closes #416).
 - 2026-12-24 iter 200: no loop PRs to merge; opened PR #428 for #419 SPEC-STORY-TECHNICAL-ACTOR (pytest 2803 green, benchmark PASS).
+- 2026-12-25 iter 201: merged PR #428 (closed #419); opened PR #429 for #420 (SPEC-NFR-THRESHOLD-NO-BOUND-DIRECTION)
