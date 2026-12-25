@@ -2241,3 +2241,14 @@ method = "lint"
 why = "Spec-Kit plan Phase 0 mandates research.md entries as Decision / Rationale / Alternatives considered. Without them the decision trail is unauditable (ADR/MADR practice)."
 detect = "Guard: research artifact with at least one non-fenced 'Decision:' line. A block runs to the next Decision line or next heading. One finding per block missing Rationale or Alternatives (considered), naming what is missing. Silent when no Decision lines exist."
 fix = "Under each Decision add 'Rationale:' (why this choice) and 'Alternatives considered:' (what was rejected and why)."
+
+[[pitfall]]
+id = "SPEC-STORY-TECHNICAL-ACTOR"
+name = "User story written from a developer/system point of view"
+dimension = "completeness"
+artifacts = ["spec"]
+severity = "low"
+method = "lint"
+why = "INVEST 'Valuable' (Wake 2003; Cohn, User Stories Applied): stories must deliver user or business value. 'As a developer, I want a cache layer' is a technical task; it cannot be prioritised or accepted on value."
+detect = "Guard: spec artifact. Fires on each non-fenced Connextra line 'As a/an/the <developer|engineer|programmer|system|backend|frontend|api|database|service|devops|dev team>' that also contains 'I want'. One finding per story. Silent for end-user actors and for 'developer' in body text."
+fix = "Rewrite from the end user's perspective (e.g. 'As a shopper, I want pages to load quickly so that I can finish checkout') and move the technical work into plan/tasks."
