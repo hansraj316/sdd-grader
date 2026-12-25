@@ -8317,6 +8317,51 @@ def _spec_story_technical_actor(art: Artifact, catalog: dict[str, Pitfall]) -> l
     return out
 
 
+_THRESH_VAL_RE = re.compile(
+    r"\b\d[\d,]*(?:\.\d+)?\s*(?:ms|s|secs?|seconds?|minutes?|mb|gb|req/s|rps|tps)\b",
+    re.IGNORECASE,
+)
+_THRESH_CMP_RE = re.compile(
+    r"\b(?:within|under|below|less\s+than|more\s+than|greater\s+than|at\s+most|at\s+least"
+    r"|no\s+more\s+than|no\s+less\s+than|up\s+to|maximum|max|minimum|min|exceed\w*|over"
+    r"|fewer\s+than|not\s+(?:more|less)\s+than|for|after|every|each|per)\b|[\u2264\u2265<>]",
+    re.IGNORECASE,
+)
+
+
+def _spec_nfr_threshold_no_bound_direction(
+    art: Artifact, catalog: dict[str, Pitfall]
+) -> list[Finding]:
+    """Numeric threshold with unit but no comparator (SPEC-NFR-THRESHOLD-NO-BOUND-DIRECTION).
+
+    ISO 29148 §5.2.5 / Planguage: 'respond in 200 ms' leaves ceiling vs target vs exact
+    undefined. Guard: spec with >=2 FR-/NFR- lines. One finding per offending line.
+    """
+    p = catalog.get("SPEC-NFR-THRESHOLD-NO-BOUND-DIRECTION")
+    if p is None or not p.applies_to(art.type):
+        return []
+    lines = art.raw.splitlines()
+    fence = _fence_mask(lines)
+    if sum(1 for i, ln in enumerate(lines) if not fence[i] and _FR_NFR_LINE_RE.search(ln)) < 2:
+        return []
+    out: list[Finding] = []
+    for i, line in enumerate(lines):
+        if fence[i] or not _FR_NFR_LINE_RE.search(line):
+            continue
+        body = re.sub(r"\b(?:FR|NFR)-\d+\b", "", line, flags=re.IGNORECASE)
+        if _THRESH_VAL_RE.search(body) and not _THRESH_CMP_RE.search(body):
+            out.append(
+                _from_pitfall(
+                    p,
+                    art.path,
+                    "Numeric threshold has no bound direction (ceiling/floor/exact); add"
+                    " 'within', 'at most', 'at least', '\u2264' or '\u2265' so pass/fail is defined.",
+                    line=i + 1,
+                )
+            )
+    return out
+
+
 def _spec_us_vague_benefit(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     """User story 'so that' clause with unmeasurable vague benefit words (SPEC-US-VAGUE-BENEFIT).
 
@@ -10430,6 +10475,7 @@ def _spec_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_spec_story_compound(art, catalog))
     out.extend(_spec_story_vague_actor(art, catalog))
     out.extend(_spec_story_technical_actor(art, catalog))
+    out.extend(_spec_nfr_threshold_no_bound_direction(art, catalog))
     out.extend(_spec_us_vague_benefit(art, catalog))
     out.extend(_unbounded_scope(art, catalog))
     out.extend(_req_duplicate_id(art, catalog))
