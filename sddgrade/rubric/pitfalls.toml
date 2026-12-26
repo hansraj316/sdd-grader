@@ -2252,3 +2252,14 @@ method = "lint"
 why = "INVEST 'Valuable' (Wake 2003; Cohn, User Stories Applied): stories must deliver user or business value. 'As a developer, I want a cache layer' is a technical task; it cannot be prioritised or accepted on value."
 detect = "Guard: spec artifact. Fires on each non-fenced Connextra line 'As a/an/the <developer|engineer|programmer|system|backend|frontend|api|database|service|devops|dev team>' that also contains 'I want'. One finding per story. Silent for end-user actors and for 'developer' in body text."
 fix = "Rewrite from the end user's perspective (e.g. 'As a shopper, I want pages to load quickly so that I can finish checkout') and move the technical work into plan/tasks."
+
+[[pitfall]]
+id = "SPEC-NFR-THRESHOLD-NO-BOUND-DIRECTION"
+name = "Numeric threshold with no bound direction"
+dimension = "testability"
+artifacts = ["spec"]
+severity = "medium"
+method = "lint"
+why = "ISO/IEC/IEEE 29148 §5.2.5 and Planguage fit criteria require a verifiable bound. 'shall respond in 200 ms' does not say whether 200 ms is a ceiling, target or exact value, so pass/fail is undefined."
+detect = "Guard: spec with at least two FR-/NFR- lines. Fires on each non-fenced FR-/NFR- line holding a number plus unit (ms|s|seconds|minutes|MB|GB|req/s|rps|TPS) and no comparator (within, under, below, less than, at most, at least, up to, maximum, minimum, exceed, over, <, >, and exact-duration markers for/after/every/each/per, \u2264, \u2265). One finding per line."
+fix = "State the direction: 'within 200 ms', 'at most 50 MB', 'at least 1000 req/s'."
