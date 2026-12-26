@@ -1,0 +1,92 @@
+name: Loop auto-merge
+
+# The improvement loop opens `loop/*` PRs and stops there. This workflow is the
+# only thing that merges them, and only when both hold:
+#   1. the CI workflow finished green for the PR's current head commit, and
+#   2. the PR touches none of the files the loop is graded by
+#      (scripts/loop-guard.sh, read from the default branch).
+# A PR that fails (2) gets a comment and waits for a person.
+#
+# `workflow_run` always runs this file from the default branch, so a loop PR
+# cannot change these rules for itself.
+#
+# With branch protection and "Allow auto-merge" on, the merge waits for every
+# required check. Without them it merges straight away, which is still after
+# CI went green.
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: loop-automerge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  automerge:
+    if: >
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      startsWith(github.event.workflow_run.head_branch, 'loop/') &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      # Default branch on purpose: the trusted copy of scripts/loop-guard.sh.
+      - uses: actions/checkout@v4
+
+      - name: Find the open PR for this commit
+        id: pr
+        run: |
+          number="$(gh pr list --head "$BRANCH" --state open \
+            --json number,headRefOid \
+            --jq "map(select(.headRefOid == \"$SHA\")) | .[0].number // empty")"
+          if [ -z "$number" ]; then
+            echo "No open PR on $BRANCH at $SHA (it moved on or was closed). Nothing to do."
+          fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+      - name: Hold PRs that touch graded files
+        id: guard
+        if: steps.pr.outputs.number != ''
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          set -o pipefail
+          files="$(gh api "repos/$GH_REPO/pulls/$PR/files" --paginate \
+            --jq '.[] | .filename, (.previous_filename // empty)')"
+          if hits="$(printf '%s\n' "$files" | bash scripts/loop-guard.sh)"; then
+            echo "held=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "held=true" >> "$GITHUB_OUTPUT"
+          marker="<!-- loop-guard:$SHA -->"
+          if gh pr view "$PR" --json comments --jq '.comments[].body' | grep -qF "$marker"; then
+            exit 0
+          fi
+          {
+            echo "$marker"
+            echo "CI is green, but this PR changes files the loop is graded by, so it will not auto-merge. A person needs to review and merge it."
+            echo
+            echo '```'
+            printf '%s\n' "$hits"
+            echo '```'
+          } > "$RUNNER_TEMP/held.md"
+          gh pr comment "$PR" --body-file "$RUNNER_TEMP/held.md"
+
+      - name: Merge
+        if: steps.pr.outputs.number != '' && steps.guard.outputs.held == 'false'
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          gh pr merge "$PR" --auto --squash --delete-branch --match-head-commit "$SHA" \
+            || gh pr merge "$PR" --squash --delete-branch --match-head-commit "$SHA"

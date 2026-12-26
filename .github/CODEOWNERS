@@ -1,0 +1,13 @@
+# Files the improvement loop is graded by. Changes here need the owner.
+#
+# CODEOWNERS only blocks a merge when a branch rule on main requires review
+# from code owners. Until that rule is on, scripts/loop-guard.sh (run by
+# .github/workflows/loop-automerge.yml) is what keeps loop PRs that touch
+# these paths from merging on their own. Keep the two lists the same.
+
+/.github/               @hansraj316
+/.claude/               @hansraj316
+/.agents/               @hansraj316
+/scripts/check.sh       @hansraj316
+/scripts/benchmark.py   @hansraj316
+/scripts/loop-guard.sh  @hansraj316
