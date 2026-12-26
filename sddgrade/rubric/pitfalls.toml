@@ -2263,3 +2263,14 @@ method = "lint"
 why = "ISO/IEC/IEEE 29148 §5.2.5 and Planguage fit criteria require a verifiable bound. 'shall respond in 200 ms' does not say whether 200 ms is a ceiling, target or exact value, so pass/fail is undefined."
 detect = "Guard: spec with at least two FR-/NFR- lines. Fires on each non-fenced FR-/NFR- line holding a number plus unit (ms|s|seconds|minutes|MB|GB|req/s|rps|TPS) and no comparator (within, under, below, less than, at most, at least, up to, maximum, minimum, exceed, over, <, >, and exact-duration markers for/after/every/each/per, \u2264, \u2265). One finding per line."
 fix = "State the direction: 'within 200 ms', 'at most 50 MB', 'at least 1000 req/s'."
+
+[[pitfall]]
+id = "CONTRACT-NO-ERROR-RESPONSE"
+name = "OpenAPI contract defines only success responses"
+dimension = "completeness"
+artifacts = ["contract"]
+severity = "medium"
+method = "lint"
+why = "Contract-first SDD generates clients and tests from contracts; a happy-path-only contract leaves error behaviour undefined (OpenAPI 3.x Responses Object; Kiro design.md Error Handling)."
+detect = "Guard: contract artifact with a non-fenced openapi/swagger marker and a responses: key. Fires once at the first responses: line when response status keys exist but none is 4xx, 5xx, 4XX/5XX or default. Regex-only."
+fix = "Add at least one error response (e.g. '404', '4XX' or 'default') to each operation."

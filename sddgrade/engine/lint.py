@@ -11754,6 +11754,46 @@ def _research_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding
     return _plan_research_decision_no_rationale(art, catalog)
 
 
+_OAS_MARKER_RE = re.compile(r"\b(?:openapi|swagger)\s*[:=]", re.IGNORECASE)
+_RESPONSES_KEY_RE = re.compile(r"^\s*['\"]?responses['\"]?\s*:", re.IGNORECASE)
+_STATUS_KEY_RE = re.compile(r"^\s*['\"]?([1-5]\d\d|[1-5]XX|default)['\"]?\s*:", re.IGNORECASE)
+
+
+def _contract_no_error_response(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
+    """OpenAPI contract with only success responses (CONTRACT-NO-ERROR-RESPONSE).
+
+    Guard: non-fenced OpenAPI/Swagger marker and a 'responses:' key. One aggregate finding
+    at the first 'responses:' line when status keys exist but none is 4xx/5xx/default.
+    """
+    p = catalog.get("CONTRACT-NO-ERROR-RESPONSE")
+    if p is None or not p.applies_to(art.type):
+        return []
+    lines = art.raw.splitlines()
+    fence = _fence_mask(lines)
+    live = [(i, ln) for i, ln in enumerate(lines) if not fence[i]]
+    if not any(_OAS_MARKER_RE.search(ln) for _, ln in live):
+        return []
+    first = next((i for i, ln in live if _RESPONSES_KEY_RE.match(ln)), None)
+    if first is None:
+        return []
+    codes = [m.group(1).upper() for _, ln in live if (m := _STATUS_KEY_RE.match(ln))]
+    if not codes or any(c[0] in "45" or c == "DEFAULT" for c in codes):
+        return []
+    return [
+        _from_pitfall(
+            p,
+            art.path,
+            "OpenAPI contract defines only success responses; add a 4xx/5xx or 'default'"
+            " response so error behaviour is specified.",
+            line=first + 1,
+        )
+    ]
+
+
+def _contract_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
+    return _contract_no_error_response(art, catalog)
+
+
 _STRUCTURAL_CHECKS = {
     ArtifactType.SPEC: _spec_checks,
     ArtifactType.PLAN: _plan_checks,
@@ -11761,6 +11801,7 @@ _STRUCTURAL_CHECKS = {
     ArtifactType.CONSTITUTION: _constitution_checks,
     ArtifactType.DATA_MODEL: _data_model_checks,
     ArtifactType.RESEARCH: _research_checks,
+    ArtifactType.CONTRACT: _contract_checks,
 }
 
 
