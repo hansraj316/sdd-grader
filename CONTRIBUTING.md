@@ -12,6 +12,7 @@ uv venv --python 3.11
 uv pip install -e ".[dev]"
 uv run pytest -q                      # full suite, ~15s
 uv run python scripts/benchmark.py    # corpus regression gate (CI runs this too)
+uv run python scripts/smoke.py        # the installed CLI end to end, a few seconds (CI runs this too)
 ```
 
 Try your change on a real spec:
@@ -23,7 +24,7 @@ uv run sddgrade review --rules tests/fixtures/speckit_bad
 ## What a good PR looks like
 
 - **One change per PR.** A new check, a bug fix, or a doc change, not all three.
-- **Tests pass and the benchmark gate passes.** CI runs exactly the two commands above.
+- **Tests pass and the benchmark gate passes.** CI runs all three commands above.
 - **Every finding carries a fix.** Each `Finding` needs a concrete `suggestion`.
   "Improve this" is not a fix; "Replace 'fast' with a p95 latency target" is.
 - **No false positives on good specs.** Run new lint checks against

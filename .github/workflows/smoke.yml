@@ -1,0 +1,20 @@
+name: Smoke
+
+# Uses the installed sddgrade command the way a user's CI would. No network, no API key.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv venv --python 3.11
+      - run: uv pip install -e ".[dev]"
+      - run: uv run python scripts/smoke.py
