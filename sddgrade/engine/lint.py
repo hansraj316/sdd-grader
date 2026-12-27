@@ -884,6 +884,51 @@ def _spec_gherkin_multiple_when(art: Artifact, catalog: dict[str, Pitfall]) -> l
     ]
 
 
+# SPEC-GHERKIN-UI-COUPLED: Given/When/Then steps that name UI mechanics.
+_GHERKIN_STEP_RE = re.compile(r"^\s*[-*+]?\s*(?:given|when|then|and|but)\b(.*)$", re.IGNORECASE)
+_GHERKIN_UI_RE = re.compile(
+    r"\b(?:click(?:s|ed|ing)?|double.?click(?:s|ed)?|tap(?:s|ped|ping)?|"
+    r"press(?:es|ed|ing)?\s+(?:the\s+)?(?:\w+\s+)?(?:button|key)|"
+    r"(?:text\s*(?:field|box)|input\s+field|drop.?down|checkbox|radio\s+button)|"
+    r"xpath|css\s+selector)\b|(?<!\w)#[A-Za-z][\w-]*\s+(?:field|element|button)\b",
+    re.IGNORECASE,
+)
+_QUOTED_RE = re.compile(r'"[^"]*"|\'[^\']*\'')
+
+
+def _spec_gherkin_ui_coupled(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
+    """Gherkin step names UI mechanics (SPEC-GHERKIN-UI-COUPLED)."""
+    p = catalog.get("SPEC-GHERKIN-UI-COUPLED")
+    if p is None or not p.applies_to(art.type):
+        return []
+    raw = art.raw
+    if not (_GHERKIN_WHEN_RE.search(raw) and _GHERKIN_THEN_RE.search(raw)):
+        return []
+    lines = raw.splitlines()
+    fenced = _fence_mask(lines)
+    hits: list[int] = []
+    for i, line in enumerate(lines):
+        if fenced[i]:
+            continue
+        m = _GHERKIN_STEP_RE.match(line)
+        if not m:
+            continue
+        body = _QUOTED_RE.sub('""', m.group(1))
+        if _GHERKIN_UI_RE.search(body):
+            hits.append(i + 1)
+    if not hits:
+        return []
+    return [
+        _from_pitfall(
+            p,
+            art.path,
+            f"SPEC-GHERKIN-UI-COUPLED: {len(hits)} Gherkin step(s) describe UI mechanics "
+            "(click/tap/button/field); rewrite declaratively in business terms.",
+            line=hits[0],
+        )
+    ]
+
+
 # SPEC-GHERKIN-SCENARIO-OUTLINE-NO-EXAMPLES: Scenario Outline block missing Examples table.
 _SCENARIO_OUTLINE_RE = re.compile(
     r"^\s*(?:#+\s*)?scenario\s+(?:outline|template)\b", re.IGNORECASE
@@ -10494,6 +10539,7 @@ def _spec_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_spec_maqa_ac_conditional(art, catalog))
     out.extend(_spec_gherkin_missing_given(art, catalog))
     out.extend(_spec_gherkin_multiple_when(art, catalog))
+    out.extend(_spec_gherkin_ui_coupled(art, catalog))
     out.extend(_spec_gherkin_scenario_outline_no_examples(art, catalog))
     out.extend(_spec_gherkin_no_then(art, catalog))
     out.extend(_spec_gherkin_duplicate_scenario(art, catalog))
