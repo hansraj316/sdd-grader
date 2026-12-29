@@ -2285,3 +2285,14 @@ method = "lint"
 why = "Cucumber/BDD guidance (declarative over imperative; Dan North) says scenarios should state business intent, not UI mechanics. Steps such as 'When I click the Submit button' bind the acceptance criteria to one screen design, so every UI change breaks the specification and the real behaviour is hidden. Distinct from SPEC-GHERKIN-MULTIPLE-WHEN (compound actions) and SPEC-GHERKIN-MALFORMED-AC (missing triad)."
 detect = "Guard: formal-Gherkin mode (a When AND a Then line-leader exist). Scan non-fenced Given/When/Then/And/But step lines; blank out quoted strings; fire one aggregate finding at the first step containing click/tap/press button/text field/dropdown/checkbox/xpath/css selector/#id field vocabulary. Spec artifacts only."
 fix = "Rewrite the step declaratively: 'When the customer submits the order' instead of 'When I click the \"Submit\" button'. Keep UI details in test automation, not the spec."
+
+[[pitfall]]
+id = "TASKS-DANGLING-DEPENDENCY"
+name = "Task depends on an undefined task ID, or a task ID is declared twice"
+dimension = "traceability"
+artifacts = ["tasks"]
+severity = "medium"
+method = "lint"
+why = "A task that says 'depends on T015' when no T015 exists (or when T003 is declared twice) makes execution order unreliable: an agent or human cannot tell what must finish first. ISO/IEC/IEEE 29148 requires traceable, unambiguous identifiers, and INVEST 'Independent' assumes dependencies are explicit and resolvable."
+detect = "Guard: tasks artifact with at least 2 non-fenced checkbox task lines carrying a T## id. Collect declared IDs (first T## on each task line). Fire one aggregate finding if any later 'depends on / blocked by / requires / after / needs' clause on a task line names a T## that is not declared, or if an ID is declared on two task lines."
+fix = "Define the referenced task, correct the ID typo, or renumber the duplicate so every T## is declared exactly once and every dependency resolves."

@@ -8213,6 +8213,64 @@ def _tasks_missing_deployment_task(art: Artifact, catalog: dict[str, Pitfall]) -
     ]
 
 
+# TASKS-DANGLING-DEPENDENCY: dependency on an undefined T-ID, or a T-ID defined twice.
+_TASK_DEP_RE = re.compile(
+    r"\b(?:depends?\s+on|dependent\s+on|blocked\s+by|requires?|after|needs?|following)\b"
+    r"([^\n]*)",
+    re.IGNORECASE,
+)
+
+
+def _tasks_dangling_dependency(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
+    """Task depends on an undefined T-ID or an ID is declared twice (TASKS-DANGLING-DEPENDENCY)."""
+    p = catalog.get("TASKS-DANGLING-DEPENDENCY")
+    if p is None or not p.applies_to(art.type):
+        return []
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    defined: dict[str, int] = {}
+    dup: list[tuple[int, str]] = []
+    task_idx: list[int] = []
+    for i, ln in enumerate(lines):
+        if fenced[i] or not _TASK_LINE_RE.match(ln):
+            continue
+        m = _TASK_ID_RE.search(ln)
+        if not m:
+            continue
+        task_idx.append(i)
+        if m.group(0) in defined:
+            dup.append((i + 1, m.group(0)))
+        else:
+            defined[m.group(0)] = i + 1
+    if len(task_idx) < 2:
+        return []
+    dangling: list[tuple[int, str]] = []
+    for i in task_idx:
+        ln = lines[i]
+        own = _TASK_ID_RE.search(ln)
+        rest = ln[own.end():] if own else ln
+        for dm in _TASK_DEP_RE.finditer(rest):
+            for ref in _TASK_ID_RE.findall(dm.group(1)):
+                if ref not in defined:
+                    dangling.append((i + 1, ref))
+    if not dangling and not dup:
+        return []
+    bits = []
+    if dangling:
+        bits.append(
+            f"{len(dangling)} dependency reference(s) to undefined task ID(s) "
+            f"(e.g. {dangling[0][1]})"
+        )
+    if dup:
+        bits.append(f"{len(dup)} duplicate task ID declaration(s) (e.g. {dup[0][1]})")
+    first = min([x[0] for x in dangling] + [x[0] for x in dup])
+    return [
+        _from_pitfall(
+            p, art.path, "TASKS-DANGLING-DEPENDENCY: " + "; ".join(bits) + ".", line=first
+        )
+    ]
+
+
 def _story_no_benefit(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     """User stories missing the 'so that [benefit]' clause (Connextra format / INVEST Valuable)."""
     p = catalog.get("SPEC-STORY-NO-BENEFIT")
@@ -10731,6 +10789,7 @@ def _tasks_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_tasks_no_phase_dependency(art, catalog))
     out.extend(_tasks_missing_testing_task(art, catalog))
     out.extend(_tasks_missing_deployment_task(art, catalog))
+    out.extend(_tasks_dangling_dependency(art, catalog))
     out.extend(_tasks_parallel_same_file(art, catalog))
     return out
 
