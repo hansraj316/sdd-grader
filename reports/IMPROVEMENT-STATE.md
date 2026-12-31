@@ -1,7 +1,7 @@
 # SDD-Grader Improvement Loop — State
 
 STATUS: ACTIVE
-Iteration: 206
+Iteration: 207
 Last run: 2026-12-30
 Open loop PRs: 0
 Consecutive empty research rounds: 0
@@ -543,3 +543,4 @@ Tessl, and Spec-Kit extensions/presets.)
 - 2026-12-27 iter 203: 0 loop PRs to merge; backlog empty -> research, filed #432-#438; implemented #433 SPEC-GHERKIN-UI-COUPLED in PR #439 (pytest 2817 green, benchmark PASS); awaiting CI.
 - 2026-12-28 iter 204: merged PR #439 (closed #433; CI green, merged via REST); attempted #437 SPEC-STORY-NO-INDEPENDENT-TEST -> blocked (fires on existing good corpus, gate failed: 16 tests + precision 0.847); branch abandoned, commented on #437 (suggest scoping to inconsistency within a file). Open backlog: #432,#434-#438.
 - 2026-12-29 iter 205: 0 loop PRs to merge; implemented #434 TASKS-DANGLING-DEPENDENCY in PR #440 (pytest 2826 green, benchmark PASS); awaiting CI. Open backlog: #432,#435-#438.
+- 2026-12-31 iter 207: 0 loop PRs to merge (#440 already merged); implemented #432 SPEC-REQ-TOO-LONG in PR #441 (pytest 2831 green, benchmark PASS); awaiting CI. Open backlog: #435-#438.
