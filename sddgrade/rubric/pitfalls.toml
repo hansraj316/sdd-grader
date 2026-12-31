@@ -2296,3 +2296,14 @@ method = "lint"
 why = "A task that says 'depends on T015' when no T015 exists (or when T003 is declared twice) makes execution order unreliable: an agent or human cannot tell what must finish first. ISO/IEC/IEEE 29148 requires traceable, unambiguous identifiers, and INVEST 'Independent' assumes dependencies are explicit and resolvable."
 detect = "Guard: tasks artifact with at least 2 non-fenced checkbox task lines carrying a T## id. Collect declared IDs (first T## on each task line). Fire one aggregate finding if any later 'depends on / blocked by / requires / after / needs' clause on a task line names a T## that is not declared, or if an ID is declared on two task lines."
 fix = "Define the referenced task, correct the ID typo, or renumber the duplicate so every T## is declared exactly once and every dependency resolves."
+
+[[pitfall]]
+id = "SPEC-REQ-TOO-LONG"
+name = "Normative requirement line is over ~40 words"
+dimension = "clarity"
+artifacts = ["spec"]
+severity = "low"
+method = "lint"
+why = "ISO/IEC/IEEE 29148 asks for singular, concise requirements; IBM RQA and QVscribe flag over-long requirements. Run-on sentences hide multiple obligations and are hard to verify. Distinct from SPEC-FR-COMPOUND (multiple shall/must verbs)."
+detect = "Spec artifacts only. For each non-fenced line inside a requirement section containing shall/must or an FR-/NFR- id, strip parentheticals and count words; fire one finding per line over 40 words. Bulleted sub-lists are separate lines so they pass."
+fix = "Split the requirement into atomic statements or move detail into a bulleted sub-list or acceptance criteria."
