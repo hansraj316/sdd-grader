@@ -8943,6 +8943,42 @@ def _spec_fr_compound(art: Artifact, catalog: dict[str, Pitfall]) -> list[Findin
     return out
 
 
+# SPEC-REQ-TOO-LONG: normative requirement line longer than ~40 words.
+_REQ_TOO_LONG_WORDS = 40
+_REQ_TOO_LONG_NORM_RE = re.compile(r"\b(?:shall|must)\b|\b(?:FR|NFR)-\d+", re.IGNORECASE)
+
+
+def _spec_req_too_long(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
+    """Normative requirement line over ~40 words (SPEC-REQ-TOO-LONG).
+
+    ISO/IEC/IEEE 29148 (singular, concise); IBM RQA / QVscribe length metrics.
+    One finding per offending line; fenced code and parenthetical citations excluded.
+    """
+    p = catalog.get("SPEC-REQ-TOO-LONG")
+    if p is None or not p.applies_to(art.type):
+        return []
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    req_mask = _requirement_mask(art, lines)
+    out: list[Finding] = []
+    for i, (line, in_fence, in_req) in enumerate(zip(lines, fenced, req_mask), start=1):
+        if in_fence or not in_req or not _REQ_TOO_LONG_NORM_RE.search(line):
+            continue
+        words = re.findall(r"[A-Za-z0-9][\w'/-]*", _PAREN_CONTENT_RE.sub("", line))
+        if len(words) > _REQ_TOO_LONG_WORDS:
+            out.append(
+                _from_pitfall(
+                    p, art.path,
+                    f"SPEC-REQ-TOO-LONG: requirement line is {len(words)} words "
+                    f"(limit ~{_REQ_TOO_LONG_WORDS}) — long run-on requirements hide "
+                    "multiple obligations (ISO 29148 singular/concise). Split it or "
+                    "move detail into a bulleted sub-list.",
+                    line=i,
+                )
+            )
+    return out
+
+
 def _spec_nfr_availability_unmeasured(
     art: Artifact, catalog: dict[str, Pitfall]
 ) -> list[Finding]:
@@ -10636,6 +10672,7 @@ def _spec_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_spec_nfr_availability_section_missing(art, catalog))
     out.extend(_spec_nfr_recoverability_no_rto(art, catalog))
     out.extend(_spec_fr_compound(art, catalog))
+    out.extend(_spec_req_too_long(art, catalog))
     out.extend(_spec_ui_missing_accessibility(art, catalog))
     out.extend(_spec_tbd_placeholder(art, catalog))
     out.extend(_spec_nfr_concurrency_unquantified(art, catalog))
