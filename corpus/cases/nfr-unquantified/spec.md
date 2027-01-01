@@ -4,6 +4,8 @@
 
 ### User Story 1 - View reports (Priority: P1)
 
+**Independent Test**: This story can be verified on its own and still delivers value.
+
 As an analyst, I want to view reports.
 
 **Acceptance criteria**

@@ -2307,3 +2307,14 @@ method = "lint"
 why = "ISO/IEC/IEEE 29148 asks for singular, concise requirements; IBM RQA and QVscribe flag over-long requirements. Run-on sentences hide multiple obligations and are hard to verify. Distinct from SPEC-FR-COMPOUND (multiple shall/must verbs)."
 detect = "Spec artifacts only. For each non-fenced line inside a requirement section containing shall/must or an FR-/NFR- id, strip parentheticals and count words; fire one finding per line over 40 words. Bulleted sub-lists are separate lines so they pass."
 fix = "Split the requirement into atomic statements or move detail into a bulleted sub-list or acceptance criteria."
+
+[[pitfall]]
+id = "SPEC-STORY-NO-INDEPENDENT-TEST"
+name = "User story has no Independent Test line"
+dimension = "testability"
+artifacts = ["spec"]
+severity = "low"
+method = "lint"
+why = "The Spec-Kit spec template requires every user story to state how it can be verified on its own. A story without an Independent Test cannot be delivered or demonstrated as a standalone slice (INVEST 'Independent' and 'Testable')."
+detect = "Spec artifacts only. For each non-fenced 'User Story N' heading, take the text up to the next heading of the same or higher level; fire one finding per story whose chunk contains no 'Independent Test' phrase."
+fix = "Add an '**Independent Test**: ...' line under the story describing how it can be verified without the other stories."

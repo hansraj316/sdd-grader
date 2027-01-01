@@ -4,6 +4,8 @@
 
 ### User Story 1 - Notifications (Priority: P1)
 
+**Independent Test**: This story can be verified on its own and still delivers value.
+
 As a user, I want fast and user-friendly notifications so that the app feels modern.
 
 TODO: write acceptance criteria.

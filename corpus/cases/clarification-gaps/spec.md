@@ -4,6 +4,8 @@
 
 ### User Story 1 - Login (Priority: P1)
 
+**Independent Test**: This story can be verified on its own and still delivers value.
+
 As a user, I want to log in.
 
 TODO: write acceptance criteria.

@@ -23,6 +23,8 @@ for this release.
 
 ### User Story 1 - Import a catalog file (Priority: P1)
 
+**Independent Test**: This story can be verified on its own and still delivers value.
+
 As an operations manager, I want to import a product catalog file so that new
 products appear without manual entry.
 

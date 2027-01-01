@@ -4,6 +4,8 @@
 
 ### User Story 1 - Receive notifications (Priority: P1)
 
+**Independent Test**: This story can be verified on its own and still delivers value.
+
 As a user, I want to receive notifications.
 
 **Acceptance criteria**

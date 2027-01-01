@@ -4,6 +4,8 @@
 
 ### User Story 1 - View past orders (Priority: P1)
 
+**Independent Test**: This story can be verified on its own and still delivers value.
+
 As a customer, I want to see my past orders so that I can reorder items I liked.
 
 **Acceptance criteria**
@@ -12,6 +14,8 @@ As a customer, I want to see my past orders so that I can reorder items I liked.
   newest-first with date, total, and status.
 
 ### User Story 2 - Download an invoice (Priority: P2)
+
+**Independent Test**: This story can be verified on its own and still delivers value.
 
 As a customer, I want to download an invoice for an order so that I can file expenses.
 

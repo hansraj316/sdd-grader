@@ -4,6 +4,8 @@
 
 ### User Story 1 - Request a reset link (Priority: P1)
 
+**Independent Test**: This story can be verified on its own and still delivers value.
+
 As a registered user, I want to request a password reset by email so that I can
 regain access when I forget my password.
 

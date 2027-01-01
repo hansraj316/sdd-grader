@@ -22,6 +22,8 @@ out of scope for this release (see Out of Scope section).
 
 ### User Story 1 - Export tasks to CSV (Priority: P1)
 
+**Independent Test**: This story can be verified on its own and still delivers value.
+
 As a project member, I want to export my task list to a CSV file so that I can
 share progress with stakeholders who don't use the app.
 
@@ -33,6 +35,8 @@ share progress with stakeholders who don't use the app.
   the header row and a message "No tasks to export".
 
 ### User Story 2 - Filter export by status (Priority: P2)
+
+**Independent Test**: This story can be verified on its own and still delivers value.
 
 As a project member, I want to export only tasks in a chosen status so that the
 shared file is scoped to what matters.
