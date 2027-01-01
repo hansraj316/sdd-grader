@@ -1,9 +1,9 @@
 # SDD-Grader Improvement Loop — State
 
 STATUS: ACTIVE
-Iteration: 207
-Last run: 2026-12-30
-Open loop PRs: 0
+Iteration: 208
+Last run: 2027-01-01
+Open loop PRs: 1
 Consecutive empty research rounds: 0
 
 This file is the loop's only memory between runs. The loop reads it first and writes it
@@ -544,3 +544,4 @@ Tessl, and Spec-Kit extensions/presets.)
 - 2026-12-28 iter 204: merged PR #439 (closed #433; CI green, merged via REST); attempted #437 SPEC-STORY-NO-INDEPENDENT-TEST -> blocked (fires on existing good corpus, gate failed: 16 tests + precision 0.847); branch abandoned, commented on #437 (suggest scoping to inconsistency within a file). Open backlog: #432,#434-#438.
 - 2026-12-29 iter 205: 0 loop PRs to merge; implemented #434 TASKS-DANGLING-DEPENDENCY in PR #440 (pytest 2826 green, benchmark PASS); awaiting CI. Open backlog: #432,#435-#438.
 - 2026-12-31 iter 207: 0 loop PRs to merge (#440 already merged); implemented #432 SPEC-REQ-TOO-LONG in PR #441 (pytest 2831 green, benchmark PASS); awaiting CI. Open backlog: #435-#438.
+- 2027-01-01 iter 208: merged PR #441 (closes #432); opened PR #442 for #437 (SPEC-STORY-NO-INDEPENDENT-TEST). Note: gh GraphQL blocked; use REST (pulls/merge). Branch delete not permitted via proxy.
