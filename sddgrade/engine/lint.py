@@ -8213,6 +8213,54 @@ def _tasks_missing_deployment_task(art: Artifact, catalog: dict[str, Pitfall]) -
     ]
 
 
+# TASKS-STORY-PHASE-NO-LABEL: task in a "Phase N: User Story N" section lacks a [USn] tag.
+_TASK_STORY_PHASE_RE = re.compile(r"^#{2,4}\s*(?:\*\*)?(?:Phase\s*\d+\s*[:\-\u2013\u2014]\s*)?User Story\s*\d+", re.IGNORECASE)
+_TASK_ANY_HEADING_RE = re.compile(r"^(#{1,6})\s")
+
+
+def _tasks_story_phase_no_label(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
+    """Task under a user-story phase without a [USn] tag (TASKS-STORY-PHASE-NO-LABEL).
+
+    Setup/Foundational/Polish phases are exempt: only tasks under a 'Phase N: User Story N'
+    heading (including its '### Tests for/Implementation for' sub-headings) are checked.
+    One aggregate finding per file.
+    """
+    p = catalog.get("TASKS-STORY-PHASE-NO-LABEL")
+    if p is None or not p.applies_to(art.type):
+        return []
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    in_story = False
+    story_level = 0
+    bad: list[int] = []
+    for i, ln in enumerate(lines):
+        if fenced[i]:
+            continue
+        hm = _TASK_ANY_HEADING_RE.match(ln)
+        if hm:
+            level = len(hm.group(1))
+            if _TASK_STORY_PHASE_RE.match(ln) and re.search(r"phase|user story", ln, re.IGNORECASE):
+                if not in_story or level <= story_level:
+                    in_story, story_level = True, level
+                continue
+            if in_story and level <= story_level:
+                in_story = False
+            continue
+        if in_story and _TASK_LINE_RE.match(ln) and _TASK_ID_RE.search(ln) and not _US_TAG_RE.search(ln):
+            bad.append(i + 1)
+    if not bad:
+        return []
+    return [
+        _from_pitfall(
+            p,
+            art.path,
+            f"{len(bad)} task(s) under a User Story phase lack a [USn] tag "
+            f"(first at line {bad[0]}).",
+            line=bad[0],
+        )
+    ]
+
+
 # TASKS-DANGLING-DEPENDENCY: dependency on an undefined T-ID, or a T-ID defined twice.
 _TASK_DEP_RE = re.compile(
     r"\b(?:depends?\s+on|dependent\s+on|blocked\s+by|requires?|after|needs?|following)\b"
@@ -10870,6 +10918,7 @@ def _tasks_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_tasks_missing_testing_task(art, catalog))
     out.extend(_tasks_missing_deployment_task(art, catalog))
     out.extend(_tasks_dangling_dependency(art, catalog))
+    out.extend(_tasks_story_phase_no_label(art, catalog))
     out.extend(_tasks_parallel_same_file(art, catalog))
     return out
 
