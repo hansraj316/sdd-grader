@@ -1,8 +1,8 @@
 # SDD-Grader Improvement Loop — State
 
 STATUS: ACTIVE
-Iteration: 208
-Last run: 2027-01-01
+Iteration: 209
+Last run: 2027-01-02
 Open loop PRs: 1
 Consecutive empty research rounds: 0
 
@@ -545,3 +545,4 @@ Tessl, and Spec-Kit extensions/presets.)
 - 2026-12-29 iter 205: 0 loop PRs to merge; implemented #434 TASKS-DANGLING-DEPENDENCY in PR #440 (pytest 2826 green, benchmark PASS); awaiting CI. Open backlog: #432,#435-#438.
 - 2026-12-31 iter 207: 0 loop PRs to merge (#440 already merged); implemented #432 SPEC-REQ-TOO-LONG in PR #441 (pytest 2831 green, benchmark PASS); awaiting CI. Open backlog: #435-#438.
 - 2027-01-01 iter 208: merged PR #441 (closes #432); opened PR #442 for #437 (SPEC-STORY-NO-INDEPENDENT-TEST). Note: gh GraphQL blocked; use REST (pulls/merge). Branch delete not permitted via proxy.
+- iter 209 (2027-01-02): Phase 1 — PR #442 (SPEC-STORY-NO-INDEPENDENT-TEST) CI green + mergeable, marked ready and squash-merged (closes #437; branch delete not permitted by proxy); Phase 4 implemented #438 TASKS-STORY-PHASE-NO-LABEL (lint + pitfall + 8 tests); pytest 2844 green, benchmark PASS; opened draft PR #443 (Closes #438); 1 open loop PR.
