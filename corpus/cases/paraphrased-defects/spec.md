@@ -4,6 +4,8 @@
 
 ### User Story 1 - View team activity (Priority: P1)
 
+**Independent Test**: This story can be verified on its own and still delivers value.
+
 As an engineering manager, I want a dashboard of my team's activity so that I can
 spot blocked work without asking in standup.
 

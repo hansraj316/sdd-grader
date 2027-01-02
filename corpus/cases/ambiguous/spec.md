@@ -4,6 +4,8 @@
 
 ### User Story 1 - Search content (Priority: P1)
 
+**Independent Test**: This story can be verified on its own and still delivers value.
+
 As a user, I want fast and intuitive search so that I can find things easily.
 
 **Acceptance criteria**

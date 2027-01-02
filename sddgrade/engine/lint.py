@@ -8979,6 +8979,48 @@ def _spec_req_too_long(art: Artifact, catalog: dict[str, Pitfall]) -> list[Findi
     return out
 
 
+# SPEC-STORY-NO-INDEPENDENT-TEST: "User Story N" chunk lacking an Independent Test line.
+_STORY_HEAD_RE = re.compile(r"^(#{2,4})\s*(?:\*\*)?User Story\s*\d+", re.IGNORECASE)
+_INDEP_TEST_RE = re.compile(r"independent\s+test", re.IGNORECASE)
+
+
+def _spec_story_no_independent_test(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
+    """Spec-Kit user story without an 'Independent Test' line (SPEC-STORY-NO-INDEPENDENT-TEST).
+
+    The Spec-Kit spec template requires each story to state how it can be verified on
+    its own (INVEST 'Testable'/'Independent'). One finding per offending story.
+    """
+    p = catalog.get("SPEC-STORY-NO-INDEPENDENT-TEST")
+    if p is None or not p.applies_to(art.type):
+        return []
+    lines = art.raw.splitlines()
+    fenced = _fence_mask(lines)
+    heads = [
+        (i, len(m.group(1)))
+        for i, (ln, f) in enumerate(zip(lines, fenced))
+        if not f and (m := _STORY_HEAD_RE.match(ln))
+    ]
+    out: list[Finding] = []
+    for i, level in heads:
+        end = len(lines)
+        for j in range(i + 1, len(lines)):
+            hm = re.match(r"^(#{1,6})\s", lines[j])
+            if hm and not fenced[j] and len(hm.group(1)) <= level:
+                end = j
+                break
+        chunk = "\n".join(l for l, f in zip(lines[i + 1 : end], fenced[i + 1 : end]) if not f)
+        if not _INDEP_TEST_RE.search(chunk):
+            out.append(
+                _from_pitfall(
+                    p, art.path,
+                    f"SPEC-STORY-NO-INDEPENDENT-TEST: '{lines[i].strip('# *').strip()}' has no "
+                    "**Independent Test** line — state how this story can be verified on its own.",
+                    line=i + 1,
+                )
+            )
+    return out
+
+
 def _spec_nfr_availability_unmeasured(
     art: Artifact, catalog: dict[str, Pitfall]
 ) -> list[Finding]:
@@ -10673,6 +10715,7 @@ def _spec_checks(art: Artifact, catalog: dict[str, Pitfall]) -> list[Finding]:
     out.extend(_spec_nfr_recoverability_no_rto(art, catalog))
     out.extend(_spec_fr_compound(art, catalog))
     out.extend(_spec_req_too_long(art, catalog))
+    out.extend(_spec_story_no_independent_test(art, catalog))
     out.extend(_spec_ui_missing_accessibility(art, catalog))
     out.extend(_spec_tbd_placeholder(art, catalog))
     out.extend(_spec_nfr_concurrency_unquantified(art, catalog))

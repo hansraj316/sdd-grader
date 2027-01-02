@@ -9,6 +9,8 @@
 
 ### User Story 1 - Query market data (Priority: P1)
 
+**Independent Test**: This story can be verified on its own and still delivers value.
+
 As an agent developer, I want my agent to query prediction-market data through an
 MCP server so that it can reason over live market prices.
 
