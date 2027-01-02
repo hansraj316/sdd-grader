@@ -2318,3 +2318,14 @@ method = "lint"
 why = "The Spec-Kit spec template requires every user story to state how it can be verified on its own. A story without an Independent Test cannot be delivered or demonstrated as a standalone slice (INVEST 'Independent' and 'Testable')."
 detect = "Spec artifacts only. For each non-fenced 'User Story N' heading, take the text up to the next heading of the same or higher level; fire one finding per story whose chunk contains no 'Independent Test' phrase."
 fix = "Add an '**Independent Test**: ...' line under the story describing how it can be verified without the other stories."
+
+[[pitfall]]
+id = "TASKS-STORY-PHASE-NO-LABEL"
+name = "Task in a user-story phase has no [USn] tag"
+dimension = "traceability"
+artifacts = ["tasks"]
+severity = "low"
+method = "lint"
+why = "The Spec-Kit tasks template tags every task in a user-story phase with [USn] so work traces back to a story and can be delivered per story. Untagged tasks break story-level traceability. Setup, Foundational and Polish phases are exempt."
+detect = "Tasks artifacts only. For each non-fenced T## checkbox task under a 'Phase N: User Story N' heading (including its Tests/Implementation sub-headings) with no [USn] tag, count it; fire one aggregate finding at the first such task."
+fix = "Add the matching [USn] tag to each task in the user-story phase (e.g. '- [ ] T012 [US2] ...')."
